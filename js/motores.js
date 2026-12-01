@@ -2,6 +2,7 @@
    Valores típicos del fabricante, redondeados a 0,5 L. Son APROXIMADOS: corrígelos aquí con tu experiencia.
    Formato:  'Marca|Modelo': 'etiqueta litros, etiqueta litros'   (el modelo debe llamarse igual que en datos.js)
    El cotizador convierte los litros a cuartos (1 cuarto = 0,946 L) y deja la cantidad editable. */
+// 'Marca|Modelo' -> 'cilindraje L litros de aceite'. Si el modelo tiene dos motores van separados por coma. Para agregar uno basta una línea más
 const MOT_L={
 'Chevrolet|Spark':'1.0 L 3.5',
 'Chevrolet|Spark GT':'1.2 L 3.5',
@@ -74,6 +75,7 @@ const MOT_L={
 'JAC|T8':'2.0 L turbo diésel 6.5,2.8 L turbo diésel 7.0',
 'Foton|Tunland':'2.8 L Cummins diésel 7.5,2.0 L turbo diésel 6.5'
 };
+// Pasa litros a cuartos y redondea al cuarto más cercano
 const q4=l=>Math.round(l/0.946*4)/4;
 /* MOT['Marca|Modelo'] = [{n:'2.5 L turbo diésel', L:6.5, q:7}, ...]  (q = cuartos) */
 const MOT=Object.fromEntries(Object.entries(MOT_L).map(([k,s])=>[k,s.split(',').map(x=>{x=x.trim();const m=/^(.*) (\d+(?:\.\d)?)$/.exec(x);return{n:m[1],L:+m[2],q:q4(+m[2])}})]));

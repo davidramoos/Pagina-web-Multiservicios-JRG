@@ -5,6 +5,7 @@ const modKey=k=>k&&Object.keys(VEH[k]).find(m=>low(m)===low($v('modelo')));
 const NU=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
 const RX=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /* ---------- vehículo: marca y modelo con sugerencias ---------- */
+// Lista desplegable con autocompletado para escribir marca/modelo
 function combo(inp,opts){const box=document.createElement('div');box.className='cb';inp.parentNode.style.position='relative';inp.parentNode.append(box);
  const draw=()=>{const q=low(inp.value.trim()),l=opts().filter(o=>low(o).includes(q));box.innerHTML=l.map(o=>`<button type="button">${esc(o)}</button>`).join('')||'<em>Sin resultados. Revisa cómo está escrito.</em>';box.classList.add('on')};
  inp.addEventListener('focus',draw);inp.addEventListener('input',()=>{draw();onVeh()});
@@ -13,8 +14,10 @@ function combo(inp,opts){const box=document.createElement('div');box.className='
 combo($('#marca'),()=>Object.keys(VEH).sort((x,y)=>isMoto(x)-isMoto(y)||x.localeCompare(y,'es')));
 combo($('#modelo'),()=>{const k=vehKey();return k?Object.keys(VEH[k]):[]});
 /* ---------- familias de aceite: misma referencia en cuarto y en galón ---------- */
+// Clave de "familia" de un aceite: mismo producto en cuarto y en galón comparten clave (se quita CUARTO/GALÓN del nombre) para mezclar presentaciones y dar el mejor precio
 const famKey=p=>NU(p.b+' '+p.n).replace(/(\d)O\b/g,'$10').replace(/(^| )(CUARTO|CUARTOS|CTO|GALON|GALONES|GLN|GL|1\/4|LITRO|LTS|LT|3\.78|PINTA|PINTAS|VALVULINA|TRANSMISION|DIFERENCIAL|PRESENTACION|NUEVA)(?= |$)/g,' ').replace(/\b\d+(?:[.,]\d+)? ?(LITROS?|LTS?|L)\b/g,' ').replace(/(\d)\/4\b/g,'$1').replace(/[^A-Z0-9]+/g,' ').replace(/(^| )(SAE|API|SN|SP|SL|SM|SJ|CK|CK4|DEXOS|RENAULT|CHEVROLET|GM|MINERAL|SINTETICO|SEMISINTETICO)(?= |$)/g,' ').replace(/(\d{1,2}W) (\d{2,3})/g,'$1$2').replace(/(^| )MX(?= ?\d)/g,' ').replace(/\bMX(\d)/g,'$1').replace(/(^| )A(?= \d)/g,' ').replace(/(\d)\b 1$/,'$1').trim().split(/ +/).sort().join(' ')
 const FAM={};QOILS.concat(VOILS).forEach(p=>{const k=famKey(p),t=p.Lq<2?'c':'g';(FAM[k]=FAM[k]||{})[t]=FAM[k][t]||p});
+// Cuánto cuesta el aceite para los litros que necesita el carro: mezcla galones y cuartos para gastar lo menos posible
 function costoAceite(sel,cu,mode){const f=FAM[famKey(sel)]||{},C=f.c,G=f.g;let txt,costo,gal=0,rem=cu;
  if(C&&G&&mode!=='cuartos'){gal=Math.floor(cu/4+1e-9);rem=cu-gal*4;costo=gal*G.p+rem*C.p;txt=[gal&&gal+(gal===1?' galón':' galones'),rem&&rem+(rem===1?' cuarto':' cuartos')].filter(Boolean).join(' + ')}
  else if(C){costo=cu*C.p;txt=cu+(cu===1?' cuarto':' cuartos')}
@@ -23,6 +26,7 @@ function costoAceite(sel,cu,mode){const f=FAM[famKey(sel)]||{},C=f.c,G=f.g;let t
 /* ---------- aceites: marca, viscosidad y buscador; lista completa ---------- */
 let selOil=null,lastType=null,svc='aceite',PRES='mix',fuel='g',motor=null;
 const moto=()=>isMoto(vehKey());
+// Aceites que se ofrecen según el vehículo (moto o carro) y solo los que hay en stock
 const oilPool=()=>{const k=vehKey();
  if(svc==='valv')return VOILS.filter(o=>!/HIDRAUL|HYDRAUL/i.test(o.n)&&(!k||/SCOOTER|MOTO/i.test(o.n)===isMoto(k)));
  return QOILS.filter(o=>!k||(o.c==='am')===isMoto(k))};
@@ -70,9 +74,11 @@ function vehRx(k,m){m=m.replace(/\s*\([^)]*\)/g,'');const w=NU(m).split(/\s+/).f
 /* Combustible: los diésel (camionetas y camiones) llevan DOS filtros: el del motor y el de la trampa de agua */
 const isTrap=p=>/TRAMPA|SEPARADOR|VASO|BOWL/i.test(p.n);
 const sq=s=>NU(s).replace(/[^A-Z0-9]/g,'');
+// Referencias de filtros dadas por el taller para modelos puntuales. Se agrega una línea por modelo cuando el taller lo pida
 const CUR=[[/D-?MAX/i,{fc:['DFJ208','A4053'],ft:['A7533C']}]];/* referencias dadas por el taller; agrega aquí más vehículos */
 const curFor=(k,m)=>{const r=CUR.find(c=>c[0].test(k+' '+m));return r?r[1]:null};
 const diesel=()=>fuel==='d'&&(cls==='camioneta'||cls==='camion');
+// Filtros que se pueden sumar a la cotización: [id, nombre, etiqueta, cómo se reconoce en el inventario]
 const FT=[['fi','Filtro de aceite','cambio completo',p=>p.c==='fi'&&(/moto/i.test(p.s)===moto())],
  ['fa','Filtro de aire del motor','cambio completo',p=>p.c==='fa'&&(moto()?/moto/i.test(p.s):p.s==='Aire motor')],
  ['cab','Filtro de aire acondicionado (cabina)','',p=>p.c==='fa'&&p.s==='Aire acondicionado'],
@@ -84,6 +90,7 @@ const FBP=(id,mt)=>id==='fi'?(mt?FILTRO.moto:FILTRO.carro):id==='fa'?(mt?FILTRO.
 const ptok=p=>p._t||(p._t=NU(p.n).split(/[^A-Z0-9]+/).filter(Boolean));
 const tokHit=(p,toks)=>toks.length&&ptok(p).some(t=>toks.some(x=>t===x||(t.length>x.length&&t.endsWith(x)&&/^[A-Z]{1,4}$/.test(t.slice(0,t.length-x.length)))||(x.length>t.length&&x.endsWith(t)&&/^[A-Z]{1,4}$/.test(x.slice(0,x.length-t.length)))));
 const recToks=(id,k,m)=>{const r=REFV[k+'|'+m];return r&&(id==='fi'||id==='fa'||id==='fc'||id==='ft')?(r[id==='ft'?'fc':id]||[]):[]};
+// Busca en el inventario los filtros que le sirven al vehículo (por referencia exacta del taller o por nombre del modelo)
 function compat(def,k,m){const rx=vehRx(k,m),brx=new RegExp('(^|[^A-Z])(?:'+NU(k).split(/\s+/).filter(Boolean).map(rx2).join('[\\s\\-]*')+')($|[^A-Z0-9])'),id=def[0],cur=diesel()?curFor(k,m):null,tk=cur&&cur[id],rt=recToks(id,k,m);
  const hit=p=>tk&&tk.some(t=>sq(p.n).includes(t)),trapHit=p=>cur&&cur.ft&&cur.ft.some(t=>sq(p.n).includes(t)),gas=p=>p.s==='Gasolina'||/GASOLINA/i.test(p.n);
  /* los códigos del taller de 1 a 4 dígitos (p. ej. «2006») también son años: solo valen si el nombre menciona el modelo o la marca */
@@ -94,6 +101,7 @@ function compat(def,k,m){const rx=vehRx(k,m),brx=new RegExp('(^|[^A-Z])(?:'+NU(k
  if(!l.length&&diesel()&&id!=='cab')l=P.filter(p=>def[3](p)&&bm(p)&&!(id==='fc'&&gas(p)));
  l.forEach(p=>{p._rec=!!(hit(p)||rec(p));p._mm=mm(p)?1:0});
  return l.sort((a,b)=>(b._rec-a._rec)||b.st-a.st||(b._mm-a._mm)||a.p-b.p)}
+// Muestra los filtros sugeridos; si no hay uno exacto usa el precio de referencia (la mediana de FILTRO en vehiculos.js)
 function drawFilters(){const k=vehKey(),m=modKey(k),box=$('#fbox');
  if(!k||!m){box.innerHTML='<p class="hint">Elige primero la marca y el modelo de tu vehículo para ver solo los filtros que le sirven.</p>';return}
  const mt=isMoto(k);let h='';
@@ -115,6 +123,7 @@ $('#fbox').onchange=e=>{const t=e.target.dataset.ft,q=e.target.dataset.fq,f=e.ta
  calc()};
 /* ---------- tipo de vehículo y beneficio de fidelidad (solo en la cotización) ---------- */
 let cls='',clsFor='';
+// Beneficio por cantidad de cambios: carros y taxis, cada 6.º cambio paga la mitad; camionetas y camiones tienen su propia regla
 const BENEF={carro:'En carros y taxis, por cada 5 cambios el sexto paga la mitad.',camioneta:'En camionetas, por cada 6 cambios el séptimo paga la mitad.',camion:'En camiones, por cada 6 cambios el séptimo paga la mitad. Se obsequia el engrase.'};
 const BEN=()=>cls?BENEF[cls]:'';
 function drawCls(){const k=vehKey(),m=modKey(k),box=$('#vcls');
@@ -132,6 +141,7 @@ let Q=null;
 function onVeh(){const k=vehKey(),m=modKey(k);drawCls();if(k&&m&&vkey!==k+'|'+m)setCant();const key=(k||'')+'|'+(m||''),type=k?(isMoto(k)?'m':'c'):'';
  if(type!==lastType){lastType=type;oilControls();if(selOil&&!oilPool().includes(selOil))selOil=null;drawOils();drawPres()}
  if(key!==vkey){vkey=key;FSEL={};motor=null;drawFilters()}drawMot();if(!selOil)drawPres();calc()}
+// Hace TODA la cuenta de la cotización (aceite + filtros + mano de obra + descuento) y escribe el resumen
 function calc(){const k=vehKey(),m=modKey(k),dl=$('#sumdl'),msg=[];drawBenef();
  if($v('marca')&&!k)msg.push('No encontramos esa marca. Elígela de la lista.');
  else if(k&&$v('modelo')&&!m)msg.push('No encontramos ese modelo en '+k+'. Elígelo de la lista.');
@@ -156,6 +166,7 @@ function calc(){const k=vehKey(),m=modKey(k),dl=$('#sumdl'),msg=[];drawBenef();
 function durQ(){return !Q?JRGAgenda.DUR.aceite:Q.valv?JRGAgenda.DUR.valvulina:(Q.fi||Q.fav)?JRGAgenda.DUR.aceite_filtros:JRGAgenda.DUR.aceite}
 function srvQ(){return !Q?'':Q.valv?'Cambio de valvulina':(Q.fi||Q.fav)?'Cambio de aceite con filtros':'Cambio de aceite (solo aceite)'}
 var AG=null,lastDur=0;
+// Si cambia el servicio, cambia la duración y el calendario se vuelve a calcular
 function agSync(){if(!AG)return;const d=durQ();if(d!==lastDur){lastDur=d;AG.refrescar()}}
 AG=JRGAgenda.crear($('#agQ'),{dur:durQ});lastDur=durQ();
 $('#sendQ').onclick=()=>Q&&ticket({t:Q.valv?'Cotización de cambio de valvulina':'Cotización de cambio de aceite',lines:['Vehículo: '+Q.k+' '+Q.m+(motor&&!Q.valv?' ('+motor.n+')':''),(Q.valv?'Valvulina: ':'Aceite: ')+Q.oil.n+' ('+Q.cu+' cuartos = '+Q.txt+(Q.oil.inf?', presentación estimada':'')+')',...Q.lines.map(l=>l[0]+': '+l[1]+' ('+money(l[2])+')'),'Mano de obra: '+(Q.completo?'GRATIS (cambio completo)':'a confirmar en el local'),...(!Q.valv&&/GRANEL/i.test(Q.oil.n)?['Aceite a granel: el valor del cambio puede presentar variaciones']:[]),...(!Q.valv&&window.JRGKm&&JRGKm.inc(Q.oil.n+' '+(Q.oil.x||''))?['Próximo cambio: cada '+JRGKm.inc(Q.oil.n+' '+(Q.oil.x||'')).toLocaleString('es-CO')+' km ('+JRGKm.etiqueta(Q.oil.n+' '+(Q.oil.x||''))+')']:[]),...(BEN()&&!Q.valv?['Beneficio: '+BEN()]:[]),...(Q.oil.st?[]:['Aceite sin stock registrado: consultar disponibilidad'])],total:Q.total,ask:'full',cita:AG.valor(),servicio:srvQ(),agenda:AG});
@@ -163,6 +174,7 @@ $('#sendQ').onclick=()=>Q&&ticket({t:Q.valv?'Cotización de cambio de valvulina'
 function modo(m){$$('.opt').forEach(o=>o.classList.toggle('sel',o.dataset.mode===m));$('#paneNuevo').hidden=m!=='nuevo';$('#paneCliente').hidden=m!=='cliente';(m==='nuevo'?$('#marca'):$('#placa')).focus();calc()}
 $$('.opt').forEach(b=>b.onclick=()=>modo(b.dataset.mode));
 /* ---------- búsqueda por placa (hoja de Google: solo se ve la placa consultada) ---------- */
+// Mensajes que ve el cliente cuando la consulta de placa falla
 const ERR={ocupado:'Hay muchas consultas en este momento. Intenta de nuevo en un minuto.',placa:'Revisa la placa: debe verse como ABC123 (carro) o ABC12D (moto).'};
 const cuartosTxt=c=>{if(!c)return'—';const q=/^(\d+(?:[.,]\d+)?)\s*1\/4$/.exec(c);return esc(q?q[1]+' 1/4 cuartos':c+(/^[\d.,]+$/.test(c)?' cuartos':''))};
 const tabla=r=>`<div class="tw"><table class="hist"><tr><th>Fecha</th><th>Aceite</th><th>Cantidad</th><th>Filtro de aire</th><th>Filtro de aceite</th><th>Filtro de combustible</th><th>Valor</th><th>Km</th><th>Próximo cambio</th></tr>${r.cambios.map(c=>`<tr><td>${esc(c.f)}</td><td>${esc(c.aceite||'—')}</td><td>${cuartosTxt(c.cant)}</td><td>${esc(c.fa||'—')}</td><td>${esc(c.fi||'—')}</td><td>${esc(c.fc||'—')}</td><td>${typeof c.valor==='number'?money(c.valor):esc(c.valor||'—')}</td><td>${esc(c.km||'—')}</td><td>${esc(c.prox||'—')}</td></tr>`).join('')}</table></div>`;
@@ -176,6 +188,7 @@ const contactoHTML=r=>{const c=r.contacto;if(!c)return'';const l=[c.nombre&&['Pr
 const otrosHTML=r=>{const o=r.otros||[];return`<div class="otros"><b>${o.length?'Tus otros vehículos':'Este es el único vehículo registrado con tu celular'}</b>${o.length?'<div class="chips">'+o.map(x=>`<button type="button" class="chip" data-pl="${esc(x.placa)}">${esc(x.placa)}${x.vehiculo?' · '+esc(x.vehiculo):''}</button>`).join('')+'</div>':''}</div>`};
 function contactoOn(p){const f=$('#vF');if(f)f.onsubmit=e=>{e.preventDefault();const c=$('#vC').value.replace(/\D/g,'');if(!/^3\d{9}$/.test(c)){const x=$('#vX');x.textContent='Escribe el celular de 10 dígitos (empieza por 3).';x.hidden=false;return}$('#vB').disabled=true;buscar(p,c)};
  $$('#phist .otros .chip').forEach(b=>b.onclick=()=>buscar(b.dataset.pl,CEL))}
+// En qué número de cambio va el cliente, para el beneficio del 6.º
 function ciclo(r){const u=r.cambios[0],t=String(u.total||'').toUpperCase(),m=/(\d+)\s*DE\s*(\d+)/.exec(t);let n=m?+m[1]:parseInt(t,10),per=m?+m[2]:(/CAMION|CAMIONETA|VOLQUETA|FOTON|NHR|NKR|LUV|DMAX|D-MAX|HILUX|FRONTIER|RANGER|L200|BT-?50|TFR|KODIAC|FORD 600/i.test(r.vehiculo)?7:6);
  if(/PULSAR|AKT|YAMAHA|HONDA CB|MOTO|BOXER|APACHE|FZ|NMAX|GIXXER|DOMINAR/i.test(r.vehiculo))return'';
  if(!n)n=r.cambios.length;if(n>=per)return'<p class="hint" style="margin-top:10px"><b>Beneficio:</b> completaste tu ciclo de '+per+' cambios; el siguiente empieza uno nuevo.</p>';
@@ -187,6 +200,7 @@ function parseF(t){const a=window.JRGKm?JRGKm.fechas(t):[];return a.length?a[0]:
 const fmtF=d=>d.getDate()+' '+MESES_ES[d.getMonth()]+' '+d.getFullYear();
 const addMes=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setMonth(x.getMonth()+n);return x};
 const pad2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate());
+// Genera el recordatorio para el calendario del celular (archivo .ics) para el próximo cambio
 function icsDe(placa,veh,d){const e=addMes(d,0);e.setDate(e.getDate()+1);
  const al=t=>'BEGIN:VALARM\r\nTRIGGER:'+t+'\r\nACTION:DISPLAY\r\nDESCRIPTION:Cambio de aceite '+placa+'\r\nEND:VALARM\r\n';
  return 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Multiservicios JRG//ES\r\nBEGIN:VEVENT\r\nUID:'+placa+'-'+ymd(d)+'@jrg\r\nDTSTAMP:'+ymd(new Date())+'T120000Z\r\nDTSTART;VALUE=DATE:'+ymd(d)+'\r\nDTEND;VALUE=DATE:'+ymd(e)+'\r\nSUMMARY:Cambio de aceite '+placa+' - Multiservicios JRG\r\nDESCRIPTION:Toca cambiar el aceite de tu '+veh.replace(/[,;\n]/g,' ')+'. Cotiza en la página de Multiservicios JRG.\r\n'+al('-P7D')+al('-P1D')+'END:VEVENT\r\nEND:VCALENDAR\r\n'}
@@ -212,6 +226,7 @@ function correoOn(r,p){const rb=$('#tkRec');if(!rb)return;rb.onclick=()=>{$('#tk
   if(!q||!q.ok)return bad({sin_api:'El recordatorio por correo todavía no está activado.',celular_distinto:'Ese celular no coincide con el registrado para esta placa.',sin_celular:'Esta placa no tiene un celular registrado. Regístrala primero con el formulario.',ocupado:'Hay muchas solicitudes. Intenta en un minuto.'}[q&&q.error]||'No pudimos guardar tu correo. Intenta de nuevo.');
   $('#tkF').hidden=true;rb.remove();$('#tcard .tmsg').insertAdjacentHTML('afterend','<p class="hint">✔ Listo. Te enviaremos un correo de recordatorio cada 25 días más o menos.</p>')}}
 window.verTarjeta=(pl,cel)=>{go('cotizar');modo('cliente');$('#placa').value=pl;buscar(pl,cel)};
+// Consulta una placa en la hoja. Los datos personales solo se muestran si el cliente confirma su celular
 async function buscar(pl,cel){const p=(typeof pl==='string'&&pl?pl:$v('placa')).toUpperCase().replace(/[^A-Z0-9]/g,''),o=$('#phist'),btn=$('#findP');cel=typeof cel==='string'?cel:'';if(typeof pl==='string'&&pl)$('#placa').value=p;
  if(!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(p)){o.innerHTML='<div class="miss">'+ERR.placa+'</div>';return}
  btn.disabled=true;btn.textContent='Buscando…';o.innerHTML='<p class="hint" style="margin-top:16px">Consultando el registro de la placa '+p+'… la primera búsqueda puede tardar unos 15 segundos.</p>';

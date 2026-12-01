@@ -2,8 +2,9 @@
    - Placa conocida  → se envía el kilometraje (queda PENDIENTE hasta que el taller lo confirme en el Excel) y se muestra su tarjeta de cambio (solo lectura).
    - Placa nueva     → se le ofrece registrarse; el formulario de registro llega con la placa, el kilometraje y la fecha de hoy ya escritos
                        y, al enviarse, el registro queda PENDIENTE en la hoja «REGISTRO WEB».
-   Se abre con  #ingreso  al final de la dirección (es lo que lleva el QR de la vista #qr). */
+   Se abre en /ingreso/ (es lo que lleva el QR de la página /qr/). */
 (function(){
+// Número de WhatsApp del negocio (sin + ni espacios)
 const WA='573125529044';
 const num=v=>{const n=parseInt(String(v==null?'':v).replace(/\D/g,''),10);return isNaN(n)?0:n};
 const miles=n=>n?n.toLocaleString('es-CO'):'';
@@ -11,6 +12,7 @@ const hoy=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFul
 const err=t=>{const e=$('#ierr');e.innerHTML=t||'';e.hidden=!t};
 const res=$('#ires');
 const wa=(pl,km)=>'https://wa.me/'+WA+'?text='+encodeURIComponent('Hola, mi placa es '+pl+' y mi kilometraje actual es '+miles(km)+' km.');
+// Cliente nuevo: lo manda a la pantalla de registro en modo "nuevo"
 function registrar(pl,km){go('registro');if(window.modoRegistro)modoRegistro('nuevo');
  $('#rp').value=pl;$('#rk').value=km;if(!$('#rf').value)$('#rf').value=hoy();
  const n=$('#rn');if(n)setTimeout(()=>n.focus({preventScroll:true}),50)}

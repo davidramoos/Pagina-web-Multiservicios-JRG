@@ -4,11 +4,14 @@
 (function(){
 const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const H=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
+// Colores de respaldo para marcas que no están en BC (se escoge uno según el nombre, siempre el mismo)
 const PAL=['#1565C0','#E2231A','#0B8A3A','#F2B705','#6A1B9A','#E65100','#00838F'];
-const BC=Object.assign({Baldwin:'#C8102E',Fleetguard:'#E87722',Racor:'#0054A6',Sakura:'#D50000',Champion:'#E31937',Hella:'#E2001A',Capsa:'#1565C0',Pysta:'#0B8A3A',Fremax:'#0054A6',Frasle:'#E2231A',Titan:'#2B2F38','Pro-Ledusa':'#00A3E0','WD-40':'#0054A6','3M':'#E2001A',Glade:'#2E9E4F',Qool:'#00838F',Xtender:'#0A2A66',Ecobrex:'#0A2A66',JRG:'#1565C0'},typeof BCOL!=='undefined'?BCOL:{});
+// Color de cada marca de filtros/repuestos; se mezcla con BCOL de vehiculos.js. Si la marca no aparece en ninguno se usa la paleta PAL
+const BC=Object.assign({Fleetguard:'#E87722',Racor:'#0054A6',Champion:'#E31937',Hella:'#E2001A',Capsa:'#1565C0',Pysta:'#0B8A3A',Fremax:'#0054A6',Frasle:'#E2231A',Titan:'#2B2F38','Pro-Ledusa':'#00A3E0','WD-40':'#0054A6','3M':'#E2001A',Glade:'#2E9E4F',Qool:'#00838F',Xtender:'#0A2A66',Ecobrex:'#0A2A66',JRG:'#1565C0',Partmo:'#0057B8',Premium:'#D81E28',Franig:'#00843D',Elemfil:'#F58220'},typeof BCOL!=='undefined'?BCOL:{});
 const lum=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255};
 const fg=c=>lum(c)>.62?'#0B1B3A':'#fff';
 const shade=(c,f)=>{const n=parseInt(c.slice(1),16);const m=v=>Math.max(0,Math.min(255,Math.round(v*f)));return'#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')};
+// Intenta sacar la referencia (código) del nombre del producto para escribirla en el dibujo
 const REF=n=>{const m=String(n).toUpperCase().match(/(?:^|[\s(])([A-Z]{0,4}-?\d[A-Z0-9\-\.\/]*)/);return m?m[1].replace(/[\-.\/]+$/g,'').slice(0,13):''};
 const NB=p=>String(p.n).toUpperCase().replace(String(p.b||'').toUpperCase(),'').replace(/[^A-ZÁÉÍÓÚÑ0-9\-\/\. ]/g,' ').replace(/\s+/g,' ').trim();
 const WORDS=p=>NB(p).split(' ').filter(w=>w.length>2&&!/^(PARA|DE|DEL|LOS|LAS|CON|UNIDAD|X)$/.test(w));
@@ -19,6 +22,7 @@ const svg=(b,h)=>`<svg viewBox="0 0 120 ${h||120}" role="img" aria-hidden="true"
 const brandTxt=(b,fallback)=>(b&&b!=='Otras marcas'?b:fallback).toUpperCase().slice(0,11);
 
 /* ---------- aceites (cuarto / galón) ---------- */
+// DIBUJOS: cada función de aquí abajo dibuja un tipo de producto en SVG (es la imagen de respaldo cuando no hay foto real)
 function oil(p,col){const t=brandTxt(p.b,'ACEITE'),x=p.x||'',gal=/gal/i.test(p.pr||'')||/^[3-9](\.\d)? L$/.test(p.pr||'')||/^\d{2} L/.test(p.pr||''),tc=fg(col);
  const lbl=(w0,x0)=>`<rect x="${x0}" y="64" width="${w0}" height="46" fill="#fff"/><rect x="${x0}" y="64" width="${w0}" height="16" fill="${shade(col,.85)}"/>${T(x0+w0/2,76,t,t.length>8?8:10,tc)}${T(x0+w0/2,98,x||'OIL',(x||'').length>5?14:17,'#0B1B3A')}${T(x0+w0/2,107,(p.pr||'').toUpperCase().slice(0,8),6,'#6B7C99',700)}`;
  if(gal)return svg(SH(56,146,34)+`<rect x="34" y="18" width="24" height="14" rx="4" fill="#0B1B3A"/><path d="M26 44q0-10 10-10h30q10 0 10 10v88a8 8 0 0 1-8 8H34a8 8 0 0 1-8-8z" fill="${col}"/><path d="M76 40h12a8 8 0 0 1 8 8v36a8 8 0 0 1-8 8H78" fill="none" stroke="${col}" stroke-width="8"/><path d="M76 40h12a8 8 0 0 1 8 8v36a8 8 0 0 1-8 8H78" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>${lbl(52,26)}<rect x="31" y="46" width="5" height="82" rx="2.5" fill="#fff" opacity=".22"/>`,150);
@@ -77,7 +81,55 @@ function tub(p,col){const b=p.b&&p.b!=='Otras marcas'?p.b.toUpperCase().slice(0,
 function cloth(p,col){const c=col||'#F2B705';return svg(SH(60,104,40)+`<path d="M20 44l26-12 30 8 24-10v50l-26 12-30-8-24 10z" fill="${c}"/><path d="M46 32v50M76 40v50" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M26 56l24 6 28-8 20 6" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>${T(60,102,(p.b!=='Otras marcas'?p.b:'PAÑO').toUpperCase().slice(0,10),8,'#0B1B3A')}`)}
 function cap(p,col){return svg(SH(60,104,34)+`<ellipse cx="60" cy="40" rx="30" ry="10" fill="#B7BEC9"/><path d="M30 40v22c0 6 13 10 30 10s30-4 30-10V40" fill="#9AA3B2"/><ellipse cx="60" cy="40" rx="22" ry="6" fill="#DCE2EC"/><rect x="50" y="22" width="20" height="12" rx="3" fill="#2B2F38"/><path d="M36 58v8M48 62v8M60 63v8M72 62v8M84 58v8" stroke="#6B7C99"/>`)}
 
+/* ---------- tornillería, abrazaderas, copas y similares ---------- */
+const METAL='#B7BEC9',METAL2='#8E97A6',DARK='#2B2F38';
+function clamp(p,col){const m=/(\d+)\s*-\s*(\d+)/.exec(p.n),t=m?m[1]+'-'+m[2]:(/\d+\/\d+|\d+(?:\.\d+)?/.exec(p.n)||[''])[0];
+ return svg(SH(60,106,40)+`<circle cx="58" cy="56" r="34" fill="none" stroke="${METAL2}" stroke-width="12"/><circle cx="58" cy="56" r="34" fill="none" stroke="${METAL}" stroke-width="7"/><path d="M26 44a34 34 0 0 1 64 0" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><g stroke="${METAL2}" stroke-width="1.6" opacity=".7">${Array.from({length:9},(_,i)=>`<path d="M${38+i*4.4} 18l3 8"/>`).join('')}</g><rect x="80" y="40" width="26" height="32" rx="4" fill="${METAL2}"/><rect x="84" y="44" width="18" height="24" rx="3" fill="${METAL}"/><circle cx="93" cy="56" r="7" fill="${DARK}"/><path d="M89 56h8M93 52v8" stroke="${METAL}" stroke-width="2"/>${T(58,60,t.slice(0,8),9,'#0B1B3A')}${T(58,112,'ABRAZADERA',7,'#6B7C99',800)}`)}
+function nut(p,col){const n=p.n.toUpperCase(),conica=/CONIC|GORILA|ESTRIAD|SEGURIDAD|FORJ|MAZDA|TOYOTA|AVEO|ATOS|SPARK/.test(n),r=(/R?:?\s*(\d{1,2}\s*X\s*\d(?:\.\d+)?)/i.exec(n)||[])[1];
+ const hex=`<path d="M60 14l26 14v30L60 72 34 58V28z" fill="${METAL}"/><path d="M60 14l26 14-26 14-26-14z" fill="#E6EAF1"/><path d="M60 42v30L34 58V28z" fill="${METAL2}" opacity=".35"/><ellipse cx="60" cy="42" rx="12" ry="7" fill="${DARK}"/><ellipse cx="60" cy="42" rx="8" ry="4.5" fill="#6B7C99"/>`;
+ const cone=`<path d="M38 80h44l-6-30H44z" fill="${METAL2}"/>`;
+ return svg(SH(60,106,34)+(conica?`<path d="M42 90h36l6-22q-24-12-48 0z" fill="${METAL2}" transform="translate(0,4)"/>`:'')+hex.replace(/M60 14/g,'M60 12')+(conica?'':`<path d="M34 58v8l26 14 26-14v-8L60 72z" fill="${METAL2}"/>`)+(r?T(60,100,r.replace(/\s/g,'').toLowerCase().slice(0,8),9,'#0B1B3A'):'')+T(60,112,conica&&/SEGURIDAD|GORILA/.test(n)?'SEGURIDAD':'TUERCA',6.5,'#6B7C99',800))}
+function nutSet(p,col){const n=p.n.toUpperCase(),k=/PERNO/.test(n);const hx=(x,y,r)=>[[-r,0],[-r/2,-r*.87],[r/2,-r*.87],[r,0],[r/2,r*.87],[-r/2,r*.87]].map(q=>(x+q[0]).toFixed(1)+','+(y+q[1]).toFixed(1)).join(' ');
+ const one=(x,y)=>k?`<rect x="${x-3.5}" y="${y+6}" width="7" height="20" fill="${METAL2}"/><path d="M${x-3.5} ${y+12}h7M${x-3.5} ${y+17}h7M${x-3.5} ${y+22}h7" stroke="#5E6B80"/><polygon points="${hx(x,y,10)}" fill="${METAL}"/><polygon points="${hx(x,y-1,6)}" fill="#E6EAF1"/>`:`<polygon points="${hx(x,y,11)}" fill="${METAL}"/><polygon points="${hx(x,y-1,8)}" fill="#E6EAF1"/><circle cx="${x}" cy="${y}" r="4.2" fill="${DARK}"/>`;
+ return svg(SH(60,106,44)+one(24,30)+one(48,26)+one(72,30)+one(36,56)+one(60,54)+`<path d="M84 76h24a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H84a4 4 0 0 1-4-4V80a4 4 0 0 1 4-4z" fill="${col||'#1565C0'}"/><path d="M88 71h16v6H88z" fill="${DARK}"/><circle cx="96" cy="90" r="6" fill="#fff" opacity=".9"/>${T(40,100,'JUEGO',8,'#0B1B3A')}${T(40,111,/LLAVE/.test(n)?'+ LLAVE':/(\d+)\s*(TUERCAS|PERNOS)/.exec(n)?RegExp.$1+' PIEZAS':'COMPLETO',6.5,'#6B7C99',700)}`)}
+function boltW(p,col){const r=(/(\d{1,2}\s*X\s*\d(?:\.\d+)?)/i.exec(p.n)||[])[1];
+ return svg(SH(60,108,22)+`<path d="M36 14h48l6 10-6 10H36l-6-10z" fill="${METAL}"/><path d="M36 14h48l6 10H30z" fill="#E6EAF1"/><rect x="50" y="34" width="20" height="62" fill="${METAL2}"/><rect x="50" y="34" width="6" height="62" fill="#fff" opacity=".25"/>${Array.from({length:8},(_,i)=>`<path d="M50 ${46+i*7}l20 3" stroke="#5E6B80" stroke-width="1.6"/>`).join('')}<path d="M50 96h20l-3 5H53z" fill="${METAL}"/>${r?T(60,112,r.replace(/\s/g,'').toLowerCase(),8,'#0B1B3A'):''}`)}
+function screwPl(p,col){const n=p.n.toUpperCase(),c=/MORAD/.test(n)?'#7B1FA2':/AZUL/.test(n)?'#1565C0':/VERDE/.test(n)?'#2E9E4F':/NEGRO/.test(n)?'#20252F':/ROJO/.test(n)?'#E53935':/DORAD/.test(n)?'#C9A227':/TORNASOL/.test(n)?'#8E4FD6':'#B7BEC9',punta=/PUNTA/.test(n);
+ return svg(SH(60,104,30)+`<ellipse cx="60" cy="34" rx="26" ry="9" fill="${c}"/><path d="M34 34v6a26 9 0 0 0 52 0v-6z" fill="${shade(c.length===7?c:'#B7BEC9',.78)}"/><ellipse cx="60" cy="34" rx="26" ry="9" fill="${c}"/><ellipse cx="60" cy="33" rx="22" ry="6.5" fill="#fff" opacity=".22"/><path d="M52 33h16M60 28v10" stroke="#0B1B3A" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round"/><rect x="54" y="44" width="12" height="${punta?44:50}" fill="${METAL2}"/>${punta?`<path d="M54 88h12l-6 12z" fill="${METAL2}"/>`:''}${Array.from({length:6},(_,i)=>`<path d="M54 ${52+i*7}l12 3" stroke="#5E6B80" stroke-width="1.5"/>`).join('')}${T(60,114,/TORNASOL/.test(n)?'TORNASOL':'PORTA PLACA',6.5,'#6B7C99',800)}`)}
+function socket(p,col){const n=p.n.toUpperCase(),seg=/SEGURIDAD|GORILA|TUNNER|7 CARAS|SIETE/.test(n);
+ return svg(SH(60,108,28)+`<rect x="38" y="16" width="44" height="22" rx="4" fill="${METAL2}"/><rect x="34" y="34" width="52" height="58" rx="8" fill="${METAL}"/><rect x="34" y="34" width="12" height="58" rx="6" fill="#fff" opacity=".35"/><ellipse cx="60" cy="92" rx="26" ry="8" fill="${METAL2}"/><ellipse cx="60" cy="92" rx="17" ry="5" fill="${DARK}"/><path d="M52 90h16M60 87v6" stroke="#6B7C99" stroke-width="2"/><rect x="34" y="52" width="52" height="8" fill="${col||'#1565C0'}"/>${T(60,58.5,seg?'SEGURIDAD':'LLAVE',6,'#fff')}${T(60,114,(/(\d{1,2}X\d(?:\.\d+)?)/.exec(n)||[])[1]||(/AK\d+/.exec(n)||['COPA'])[0],8,'#0B1B3A')}`)}
+function plugD(p,col){const n=p.n.toUpperCase(),r=(/(\d{1,2}\s*X\s*\d(?:\.\d+)?)/i.exec(n)||[])[1];
+ return svg(SH(60,106,28)+`<path d="M38 26h44l8 8-8 8H38l-8-8z" fill="${METAL}"/><path d="M38 26h44l8 8H30z" fill="#E6EAF1"/><ellipse cx="60" cy="48" rx="30" ry="6" fill="${METAL2}"/><ellipse cx="60" cy="48" rx="30" ry="6" fill="none" stroke="#fff" stroke-opacity=".4"/><rect x="48" y="50" width="24" height="40" fill="${METAL2}"/>${Array.from({length:6},(_,i)=>`<path d="M48 ${55+i*6}l24 2" stroke="#5E6B80" stroke-width="1.5"/>`).join('')}<circle cx="60" cy="34" r="5" fill="${DARK}" opacity=".6"/>${T(60,106,(r?r.replace(/\s/g,'').toLowerCase():'TAPÓN'),8.5,'#0B1B3A')}${T(60,116,/CARTER/.test(n)?'DE CÁRTER':/MOTO|APACHE|PULSAR|DISCOVER/.test(n)?'PARA MOTO':'',6,'#6B7C99',700)}`,120)}
+function nipple(p,col){return svg(SH(60,104,26)+`<circle cx="60" cy="28" r="11" fill="${METAL}"/><circle cx="60" cy="28" r="5" fill="${METAL2}"/><rect x="54" y="38" width="12" height="10" fill="${METAL2}"/><path d="M46 48h28l4 10H42z" fill="${METAL}"/><rect x="52" y="58" width="16" height="36" fill="${METAL2}"/>${Array.from({length:5},(_,i)=>`<path d="M52 ${64+i*6}l16 2" stroke="#5E6B80" stroke-width="1.4"/>`).join('')}${T(60,112,'BOQUILLA DE ENGRASE',5.6,'#6B7C99',800)}`)}
+function bracket(p,col){const ext=/EXTINTOR/i.test(p.n);
+ return svg(SH(60,106,42)+(ext?`<rect x="48" y="14" width="24" height="84" rx="10" fill="#D32F2F" opacity=".35"/><path d="M30 44h60v10H30zM30 74h60v10H30z" fill="${DARK}"/><path d="M40 44v-6M80 44v-6M40 74v-6M80 74v-6" stroke="${METAL}" stroke-width="3"/><rect x="26" y="40" width="68" height="4" fill="${METAL}"/>`:`<rect x="14" y="70" width="92" height="26" rx="4" fill="#20252F"/><rect x="20" y="40" width="80" height="6" rx="2" fill="${DARK}"/><path d="M26 46v48M94 46v48" stroke="${METAL}" stroke-width="5"/><path d="M26 40v-10h10M94 40v-10H84" fill="none" stroke="${METAL}" stroke-width="5"/>`)+T(60,114,ext?'SOPORTE EXTINTOR':'SOPORTE BATERÍA',6.5,'#6B7C99',800))}
+function terminal(p,col){const n=p.n.toUpperCase(),ojo=/OJO/.test(n);
+ return svg(SH(60,106,34)+(ojo?`<circle cx="42" cy="54" r="18" fill="none" stroke="#C9A227" stroke-width="9"/><rect x="56" y="46" width="42" height="16" rx="3" fill="#C9A227"/><rect x="82" y="44" width="22" height="20" rx="4" fill="#E53935"/>`:`<path d="M30 38h60v34H30z" fill="#6B7C99"/><circle cx="60" cy="38" r="20" fill="#9AA3B2"/><circle cx="60" cy="38" r="10" fill="#2B2F38"/><rect x="26" y="68" width="68" height="14" rx="3" fill="${/SUPLEMENTO/.test(n)?'#C9A227':'#E53935'}"/><path d="M66 24v-8h12v8" fill="#8E97A6"/>`)+T(60,106,ojo?'TERMINAL DE OJO':/SUPLEMENTO/.test(n)?'SUPLEMENTO BORNE':'BORNE',6.5,'#6B7C99',800))}
+function roll(p,col){const n=p.n.toUpperCase(),c=/TEFLON/.test(n)?'#F5F5F5':'#20252F';
+ return svg(SH(60,106,40)+`<ellipse cx="60" cy="54" rx="40" ry="38" fill="${c}"/><ellipse cx="60" cy="54" rx="40" ry="38" fill="none" stroke="${METAL2}" stroke-width="2"/><ellipse cx="60" cy="54" rx="16" ry="15" fill="#E6EAF1"/><ellipse cx="60" cy="54" rx="9" ry="8" fill="#9AA3B2"/><path d="M22 40q8-24 38-26" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3"/>${T(60,102,/TEFLON/.test(n)?'TEFLÓN':'CINTA PVC',8,'#0B1B3A')}${T(60,112,(/(\d+MM\s*X\s*\d+M)/i.exec(n)||[''])[0].toLowerCase(),6,'#6B7C99',700)}`)}
+function jumper(p,col){return svg(SH(60,106,44)+`<path d="M24 36C40 52 78 24 96 74" fill="none" stroke="#D32F2F" stroke-width="6" stroke-linecap="round"/><path d="M24 74C44 90 76 46 96 36" fill="none" stroke="#20252F" stroke-width="6" stroke-linecap="round"/><path d="M12 24l22 6-4 14-22-6z" fill="#D32F2F"/><path d="M12 64l22 6-4 14-22-6z" fill="#20252F"/><path d="M86 24l22 6-4 14-22-6z" fill="#D32F2F"/><path d="M86 64l22 6-4 14-22-6z" fill="#20252F"/>${T(60,110,'CABLES DE INICIAR',7,'#0B1B3A')}`)}
+function shoes(p,col){const r=REF(p.n);const sh=(x,f)=>`<path d="M${x} 20C${x} 80 ${x+8} 96 ${x+38} 96V84C${x+22} 82 ${x+14} 62 ${x+14} 20z" fill="#3A3F4A" transform="${f?'':'translate(0,0)'}"/>`;
+ return svg(SH(60,108,44)+`<path d="M20 24Q8 60 24 90q14 14 40 4" fill="none" stroke="${METAL}" stroke-width="12" stroke-linecap="round"/><path d="M22 28Q12 60 26 86q12 11 36 3" fill="none" stroke="#3A3F4A" stroke-width="7" stroke-linecap="round"/><path d="M100 24Q112 60 96 90q-14 14-40 4" fill="none" stroke="${METAL}" stroke-width="12" stroke-linecap="round"/><path d="M98 28Q108 60 94 86q-12 11-36 3" fill="none" stroke="#3A3F4A" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="52" r="12" fill="${METAL2}"/><circle cx="60" cy="52" r="5" fill="${DARK}"/>${T(60,112,/MOTO|AKT|BAJAJ|YAMAHA|BOXER|DISCOVER|PULSAR|HONDA|SUZUKI|TVS|CRIPTON/i.test(p.n)?'BANDAS DE FRENO · MOTO':'BANDAS DE FRENO',6.5,'#6B7C99',800)}${r&&!/BANDAS/.test(r)?T(60,100,r.slice(0,10),8.5,'#0B1B3A'):''}`)}
+function pasteTube(p,col){return bottle(p,col)}
+
+// Decide qué dibujo le toca a un producto mirando su grupo y las palabras del nombre. Si un producto sale con el dibujo equivocado, se ajusta aquí
 function kindOf(p){const n=String(p.n).toUpperCase(),s=String(p.s||'');
+ if(/ABRAZADERA/.test(n))return'clamp';
+ if(/TEFLON|CINTA EL[EÉ]CTRICA/.test(n))return'roll';
+ if(/CABLES? DE INICIAR/.test(n))return'jumper';
+ if(/SOPORTE (PARA )?(BATER[IÍ]A|EXTINTOR)/.test(n))return'bracket';
+ if(/SUPLEMENTO BORNE|^BORNE|TERMINAL DE OJO/.test(n))return'terminal';
+ if(p.c==='ban')return'shoes';
+ if(p.c==='tor'){
+  if(/CARBURADOR|AEROSOL/.test(n))return'can';
+  if(/FIJADOR/.test(n))return'bottle';
+  if(/BOQUILLA DE ENGRASE/.test(n))return'nipple';
+  if(/TAPON|TAP[OÓ]N/.test(n)&&!/RADIADOR/.test(n))return'plugd';
+  if(/JUEGO|JEUGO/.test(n))return'nutset';
+  if(/LLAVE/.test(n))return'socket';
+  if(/PERNO/.test(n))return'boltw';
+  if(/TUERCA/.test(n))return'nut';
+  if(/TORNILLO/.test(n))return/PORTA ?PLACA/.test(n)?'screwpl':'boltw'}
  switch(p.c){
   case'ac':case'am':case'vh':return'oil';
   case'fi':return/carcasa/i.test(s)?'cart':'spin';
@@ -95,6 +147,7 @@ function kindOf(p){const n=String(p.n).toUpperCase(),s=String(p.s||'');
   case'ref':return'jug'}
  return'bottle'}
 const FILT=['#1565C0','#E2231A','#0B8A3A','#E65100','#6A1B9A','#00838F'];
+// Punto de entrada: devuelve el SVG final del producto
 function drawProduct(p){const k=kindOf(p),known=BC[p.b],dflt=known||p.col&&p.b!=='Otras marcas'&&p.col||FILT[H(REF(p.n)||p.n)%FILT.length];
  switch(k){
   case'oil':return oil(p,BC[p.b]||p.col||'#0A2A66');
@@ -106,6 +159,7 @@ function drawProduct(p){const k=kindOf(p),known=BC[p.b],dflt=known||p.col&&p.b!=
   case'pads':return pads(p,known||'#E2231A');case'fluid':return fluid(p,dflt);
   case'bulb':return bulb(p,dflt);case'plug':return plug(p,known||'#E31937');case'fuse':return fuse(p,dflt);case'relay':return relay(p,dflt);
   case'bat':return battery(p,known||['#E2231A','#1565C0','#0B8A3A','#F2B705'][H(p.b+p.n)%4]);
+  case'clamp':return clamp(p,dflt);case'roll':return roll(p,dflt);case'jumper':return jumper(p,dflt);case'bracket':return bracket(p,dflt);case'terminal':return terminal(p,dflt);case'shoes':return shoes(p,dflt);case'nipple':return nipple(p,dflt);case'plugd':return plugD(p,dflt);case'nutset':return nutSet(p,known||'#1565C0');case'socket':return socket(p,known||'#1565C0');case'boltw':return boltW(p,dflt);case'nut':return nut(p,dflt);case'screwpl':return screwPl(p,dflt);
   case'wiper':return wiper(p,dflt);case'belt':return belt(p,dflt);case'bolt':return bolt(p,dflt);case'cap':return cap(p,dflt);
   case'jug':return jug(p,known||'#0B8A3A');case'tub':return tub(p,known||dflt);case'cloth':return cloth(p,known);
   case'tree':return tree(p,known||PAL[H(p.n)%PAL.length]);case'can':return can(p,known||PAL[H(p.n)%PAL.length]);

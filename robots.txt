@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 Disallow: /generador-qr.html
+
+Sitemap: https://multiserviciosjrg.com/sitemap.xml

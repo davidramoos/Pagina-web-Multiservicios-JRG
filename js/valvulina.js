@@ -3,6 +3,7 @@
             Es un dato de REFERENCIA: puede variar según el año, el motor o la caja de tu versión. Para corregir uno, cambia el número (litros).
    Los modelos que no están aquí usan una cantidad ESTIMADA por tipo de vehículo (ver estimado() en js/liquidos.js) y se marcan como «aproximada».
    1 cuarto = 0,946 L. */
+// Litros de valvulina (caja/diferencial) por vehículo. Si falta un modelo, el cotizador estima por la clase del vehículo
 const VAL_I={
 "Chevrolet|Spark":2.1,
 "Chevrolet|Spark GT":2.1,
@@ -163,4 +164,5 @@ const VAL_I={
 "Isuzu|D-Max (diésel)":2.8
 };
 /* Scooters (la transmisión lleva ~0,1 L de valvulina). Las demás motos NO usan valvulina: su caja va con el aceite del motor. */
+// Scooters automáticos (NMAX, PCX...): son las únicas motos con valvulina aparte; las de caja manual llevan la caja con el aceite del motor
 const VAL_SCOOTER=/^(NMAX|PCX|Elite 125|Navi|Agility|Like|Twist|NTORQ|Dynamic 125)$/i;

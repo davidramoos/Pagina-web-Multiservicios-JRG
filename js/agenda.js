@@ -5,11 +5,13 @@
    - Solo se ofrecen horarios en los que el servicio termina antes de la hora de cierre. Hoy: desde 1 hora después de la hora actual.
    Para cambiar las reglas edita las constantes de abajo.  */
 (function(){
+// Reglas de la agenda. Si cambian los cupos o la duración, hay que cambiarlos TAMBIÉN en apps_script_km.gs (CUPOS_CITA, ANTELACION_MIN...)
 const CUPOS=2;            // vehículos que se pueden atender a la vez en el mismo horario
 const PASO=30;            // minutos entre un horario y el siguiente
 const ANTELACION=60;      // hoy solo se ofrecen horarios que empiecen al menos 60 min después de la hora actual
 const DIAS_ADELANTE=45;   // hasta cuántos días adelante se puede agendar
 /* Servicios que se pueden agendar y cuánto dura cada uno (minutos) */
+// Servicios que se pueden agendar: [clave, nombre que ve el cliente, minutos que dura]
 const SERVICIOS=[['aceite','Cambio de aceite (solo aceite)',30],['aceite_filtros','Cambio de aceite con filtros',45],['valvulina','Cambio de valvulina',45],['liquidos','Cambio de líquidos (frenos, refrigerante, hidráulico)',60],['revision','Revisión de niveles',20]];
 const DUR={};SERVICIOS.forEach(s=>DUR[s[0]]=s[2]);
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],SEM=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
@@ -17,6 +19,7 @@ const pad=n=>String(n).padStart(2,'0'),iso=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
 const hh=min=>{const h=Math.floor(min/60),m=min%60;return(h%12||12)+':'+pad(m)+' '+(h>=12?'PM':'AM')};
 const hm=min=>pad(Math.floor(min/60))+':'+pad(min%60);
 const aMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(s));return m?+m[1]*60+ +m[2]:null};
+// Horario de cada día: viene de horario.js (los domingos y festivos abren menos horas)
 const horasDia=(y,m,d)=>window.JRG_HORARIO&&JRG_HORARIO.horas?JRG_HORARIO.horas(y,m,d):[8*60,18*60];
 const reducido=(y,m,d)=>window.JRG_HORARIO?JRG_HORARIO.esFestivo(y,m,d):new Date(Date.UTC(y,m-1,d)).getUTCDay()===0;
 const hoyBogota=()=>window.JRG_HORARIO&&JRG_HORARIO.ahora?JRG_HORARIO.ahora():(()=>{const n=new Date();return{y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate(),min:n.getHours()*60+n.getMinutes()}})();
@@ -25,7 +28,9 @@ const diaLargo=(y,m,d)=>new Date(Date.UTC(y,m-1,d)).toLocaleDateString('es-CO',{
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* Citas que ya están tomadas (solo fecha, hora y duración; sin datos de clientes). Se consultan una vez y se guardan un minuto. */
+// ocupadas = citas que ya hay por día (sin datos personales), para saber qué horarios están llenos
 let ocupadas={},cargadas=0,pidiendo=null,fallo=false;
+// Pide a la hoja las citas de los próximos días (no repite la consulta antes de 60 segundos)
 function cargar(forzar){
  if(!window.JRG||!JRG.conectado||!JRG.conectado())return Promise.resolve();
  if(!forzar&&Date.now()-cargadas<60000)return Promise.resolve();
@@ -36,6 +41,7 @@ function cargar(forzar){
  }).catch(()=>{fallo=true}).finally(()=>{pidiendo=null});
  return pidiendo}
 /* Horarios de un día para un servicio de 'dur' minutos: [{t, libre}] */
+// Calcula los horarios libres de un día: respeta cupos, la duración del servicio y la antelación mínima
 function horarios(y,m,d,dur){
  const [ab,ci]=horasDia(y,m,d),h=hoyBogota(),esHoy=h.y===y&&h.m===m&&h.d===d,oc=ocupadas[iso(y,m,d)]||[],out=[];
  for(let t=ab;t+dur<=ci;t+=PASO){
@@ -43,11 +49,13 @@ function horarios(y,m,d,dur){
   const n=oc.filter(([a,b])=>t<b&&t+dur>a).length;
   out.push({t,libre:n<CUPOS})}
  return out}
+// Un día se puede elegir si le queda al menos un horario libre
 function diaPosible(y,m,d,dur){
  const h=hoyBogota(),f=Date.UTC(y,m-1,d),p=Date.UTC(h.y,h.m-1,h.d);
  if(f<p||f>p+DIAS_ADELANTE*864e5)return false;
  return horarios(y,m,d,dur).some(x=>x.libre)}
 
+// Dibuja el calendario + lista de horas dentro del contenedor que le pasen (se usa en el cotizador y en el registro)
 function crear(cont,opt){
  opt=opt||{};const hoy=hoyBogota();
  let mes={y:hoy.y,m:hoy.m},sel=null,hora=null,aviso='';

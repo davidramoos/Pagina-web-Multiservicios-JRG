@@ -2,18 +2,23 @@
    Se genera en el navegador del cliente con jsPDF (js/jspdf.umd.min.js, se carga solo al pedir el PDF).
    Uso:  JRGPdf.generar({codigo, fecha, titulo, cliente:{nombre,placa,celular}, cita:{fecha,hora,fin,dur,servicio}, lineas:[], total, notas:[]})  →  descarga "Orden-JRG-....pdf"  */
 (function(){
+// Colores del PDF en RGB (los mismos de la página)
 const AZUL=[10,42,102],ROJO=[226,35,26],TINTA=[11,27,58],ACERO=[79,95,124],LINEA=[213,225,245],CIELO=[231,241,255];
+// Datos del negocio que salen en el encabezado del comprobante
 const NEGOCIO={nombre:'MULTISERVICIOS JRG',lema:'Lubricación y mantenimiento automotriz · Bogotá',dir:'Carrera 5L 49D-08 Sur, Bogotá',tel:'312 552 9044 · 320 806 5049',
  horario:'Lunes a sábado 8:00 AM a 6:00 PM · Domingos y festivos 9:00 AM a 12:30 PM'};
 let cargando=null;
+// jsPDF se carga una sola vez, solo cuando alguien pide el PDF
 function lib(){if(window.jspdf&&window.jspdf.jsPDF)return Promise.resolve(window.jspdf.jsPDF);if(cargando)return cargando;
- cargando=new Promise((ok,mal)=>{const s=document.createElement('script');s.src='js/jspdf.umd.min.js';s.onload=()=>window.jspdf?ok(window.jspdf.jsPDF):(cargando=null,mal(new Error('jsPDF')));s.onerror=()=>{cargando=null;mal(new Error('No se pudo cargar jsPDF'))};document.head.append(s)});return cargando}
+ cargando=new Promise((ok,mal)=>{const s=document.createElement('script');s.src=enRaiz('js/jspdf.umd.min.js');s.onload=()=>window.jspdf?ok(window.jspdf.jsPDF):(cargando=null,mal(new Error('jsPDF')));s.onerror=()=>{cargando=null;mal(new Error('No se pudo cargar jsPDF'))};document.head.append(s)});return cargando}
 function logo(){return new Promise(res=>{try{const src=window.IMGS&&IMGS['logomultijrg.png'];if(!src)return res(null);const im=new Image();
  im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);res({url:c.toDataURL('image/png'),w:im.naturalWidth,h:im.naturalHeight})}catch(e){res(null)}};
  im.onerror=()=>res(null);im.src=src}catch(e){res(null)}})}
 /* Las fuentes estándar del PDF solo traen letras latinas (á é ñ ¿ ¡ sí): se cambian los símbolos que no existen */
+// jsPDF no dibuja bien algunos símbolos (guiones largos, comillas curvas); aquí se cambian por los normales
 const limpia=t=>String(t==null?'':t).replace(/[‐-―−]/g,'-').replace(/[‘’]/g,"'").replace(/[“”«»]/g,'"').replace(/→/g,'->').replace(/≈/g,'~').replace(/[•·]/g,'-').replace(/…/g,'...').replace(/[  ]/g,' ').replace(/[^ -ÿ]/g,'');
 const mayus1=t=>t.charAt(0).toUpperCase()+t.slice(1);
+// Dibuja el comprobante/orden de servicio página por página
 async function construir(d){
  const JsPDF=await lib(),lg=await logo(),doc=new JsPDF({unit:'mm',format:'a4'}),W=210,H=297,M=16,AN=W-2*M;
  const set=(c,t)=>doc[t==='fill'?'setFillColor':t==='draw'?'setDrawColor':'setTextColor'](c[0],c[1],c[2]);

@@ -5,6 +5,7 @@
    Campos opcionales por cambio (la hoja puede traerlos o no): lf líquido de frenos, vv valvulina, hi hidráulico, en engrase, rf refrigerante. */
 (function(){
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+// WhatsApp del negocio
 const WA='573125529044';
 const num=v=>{const n=parseInt(String(v==null?'':v).replace(/\D/g,''),10);return isNaN(n)?0:n};
 const miles=n=>n?n.toLocaleString('es-CO'):'';
@@ -13,6 +14,7 @@ const dmy=t=>{const d=pf(t);return d?d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getF
 const largo=d=>d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear();
 const addMes=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setMonth(x.getMonth()+n);return x};
 /* ciclo de fidelidad: carros/taxis 6.º cambio a mitad de precio; camiones/camperos/camionetas 7.º; motos sin beneficio */
+// Cuenta en qué cambio va el cliente (el 6.º de carros y taxis es con descuento: ver BENEF en cotizador.js)
 function ciclo(r,arr){const N=arr.length,u=r.cambios[0]||{},t=String(u.total||'').toUpperCase(),m=/(\d+)\s*DE\s*(\d+)/.exec(t),veh=String(r.vehiculo||'');
  const moto=/PULSAR|AKT|YAMAHA|HONDA CB|MOTO|BOXER|APACHE|\bFZ\b|NMAX|GIXXER|DOMINAR/i.test(veh);
  let per=m?+m[2]:/CAMION|CAMIONETA|VOLQUETA|FOTON|NHR|NKR|LUV|DMAX|D-MAX|HILUX|FRONTIER|RANGER|L200|BT-?50|TFR|KODIAC|FORD 600|CAMPERO|SPORTAGE|TUCSON|DUSTER|PICKUP/i.test(veh)?7:6;
@@ -28,20 +30,24 @@ const pkDe=c=>{const p=pxDe(c);return p&&p.modo==='km'?p.km:0};
 const fd=d=>d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
 const rangoC=p=>p.desde.getTime()===p.hasta.getTime()?fd(p.desde):fd(p.desde)+' – '+fd(p.hasta);
 const rangoL=p=>{const a=p.desde,b=p.hasta;return a.getTime()===b.getTime()?largo(a):(a.getFullYear()===b.getFullYear()?a.getDate()+' '+MES[a.getMonth()]:largo(a))+' – '+largo(b)};
-const FILAS=[['f','FECHA (D/M/A)'],['km','KM ACTUAL'],['aceite','LUBRICANTE'],['prox','PRÓX. CAMBIO'],['fa','FILTRO AIRE'],['fi','FILTRO ACEITE'],['fc','FILTRO COMBUSTIBLE'],['lf','LÍQUIDO DE FRENOS'],['vv','VALVULINA'],['hi','HIDRÁULICO'],['en','ENGRASE'],['rf','REFRIGERANTE'],['pl','PLACA']];
+// Filas de la tarjeta de cambio virtual (imita la tarjeta de cartón que se entrega en el local)
+const FILAS=[['f','FECHA (D/M/A)'],['km','KM ACTUAL'],['aceite','LUBRICANTE'],['prox','PRÓX. CAMBIO'],['valor','VALOR'],['fa','FILTRO AIRE'],['fi','FILTRO ACEITE'],['fc','FILTRO COMBUSTIBLE'],['lf','LÍQUIDO DE FRENOS'],['vv','VALVULINA'],['hi','HIDRÁULICO'],['en','ENGRASE'],['rf','REFRIGERANTE'],['pl','PLACA']];
 function celda(k,c,placa){if(!c)return'<span class="nd"></span>';
  if(k==='f')return'<b>'+esc(dmy(c.f))+'</b>';
  if(k==='km'){const n=window.JRGKm?JRGKm.kmNum(c.km):num(c.km);if(n)return'<b>'+miles(n)+'</b>';if(window.JRGKm&&JRGKm.esFecha(c.km))return'<b>'+esc(dmy(c.km))+'</b>';return'<span class="nd">—</span>'}
  if(k==='aceite')return c.aceite?'<span class="lu">'+esc(c.aceite)+'</span>'+(c.cant?'<small>'+esc(c.cant)+(/^[\d.,]+$/.test(c.cant)?' cuartos':'')+'</small>':''):'<span class="nd">—</span>';
  if(k==='prox'){const raw=String(c.prox||'').trim();if(raw&&window.JRGKm&&!JRGKm.esFecha(raw)&&!JRGKm.esKm(raw))return'<b>'+esc(raw)+'</b>';const px=pxDe(c);if(!px||px.modo==='est')return'<span class="nd">—</span>';return'<b>'+esc(px.modo==='km'?miles(px.km)+' km':rangoC(px))+'</b>'}
+ if(k==='valor'){const n=num(c.valor);return n>=1000?'<b>$ '+miles(n)+'</b>':'<span class="nd">—</span>'}
  if(k==='pl')return'<span class="pl">'+esc(placa)+'</span>';
  return mark(c[k])}
 const gota='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C9 7 5.5 10.4 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.4 15 7 12 2.5z"/></svg>';
+// Estado de la tarjeta según la fecha o el km del último cambio
 function estado(r,kmp){const u=r.cambios[0],f=u&&pf(u.f);if(!f)return null;const p=pxDe(u);if(!p)return null;
  const h=new Date(),h0=new Date(h.getFullYear(),h.getMonth(),h.getDate());
  if(p.modo==='km'){const kr=kmp&&num(kmp.km);let txt=null;if(kr){const rest=p.km-kr;txt=rest<=0?['Vencido','v']:rest<=1000?['Muy pronto','p']:['Al día','ok']}return{f,p,txt}}
  const dias=Math.round((p.desde-h0)/864e5);
  return{f,p,dias,txt:h0>p.hasta?['Vencido','v']:(h0>=p.desde||dias<=15)?['Muy pronto','p']:['Al día','ok']}}
+// Arma la tarjeta completa del cliente a partir de lo que devuelve la hoja
 function html(r,placa,o){o=o||{};if(!r||!r.cambios||!r.cambios.length)return'';
  const arr=r.cambios.slice().reverse(),cy=ciclo(r,arr),cols=cy.per,start=cy.start,falta=cols-cy.hechos,pl=String(placa||r.placa||'').toUpperCase();
  const c=r.contacto||{},dueño=c.nombre?String(c.nombre):'';
@@ -76,6 +82,7 @@ function kmOn(r,pl){const f=$('#kmF');if(!f)return;const ult=window.JRGKm?JRGKm.
 window.JRGTarjeta.kmHTML=kmHTML;window.JRGTarjeta.kmOn=kmOn;
 
 /* ---------- Modos del registro ---------- */
+// Cambia entre "registrar vehículo nuevo" y "ya soy cliente"
 function modoReg(m){$$('.ropt').forEach(o=>{const s=o.dataset.m===m;o.classList.toggle('sel',s);o.setAttribute('aria-pressed',s)});$('#rpane1').hidden=m!=='nuevo';$('#rpane2').hidden=m!=='cliente';const t=m==='nuevo'?$('#rp'):$('#cvp');if(t)t.focus({preventScroll:true})}
 $$('.ropt').forEach(b=>b.onclick=()=>modoReg(b.dataset.m));
 window.modoRegistro=modoReg;

@@ -3,8 +3,10 @@
    FOTOS: cada tarjeta usa «img»; si el archivo no existe se muestra el logo de la marca (o el de la tienda).
    Valvulina: cantidades por vehículo en js/valvulina.js. Productos y precios de la valvulina: salen del inventario (solo los que están en existencia). */
 (function(){
+// Mano de obra de la valvulina: sale de precios-servicios.js (30.000 si no está definida)
 const MO_VALV=(window.PRECIOS_SERV&&PRECIOS_SERV.mano_obra_valvulina)||30000;                                      // mano de obra del cambio de valvulina
 const COMUN_FRENOS=['Cambio con sistema de succión','1 año de garantía por el cambio','Se purga todo el sistema de frenos'];
+// Servicios de líquidos: cada uno con id, marca, nombre y precio. Se editan los precios en precios-servicios.js cuando aplica
 const FRENOS=[
  {id:'fr-ate',marca:'ATE',nombre:'ATE SL DOT 4 — alemán (el azul)',pres:'1 litro',precio:130000,img:'img/liquidos/ate-sl-dot4-1l.webp',
   desc:'Líquido de frenos alemán ATE, DOT 4, de baja viscosidad pensado para los sistemas de frenos modernos con ABS. Es la opción de máxima calidad: resiste muy bien el calor y mantiene el pedal firme.',
@@ -29,8 +31,9 @@ const TODOS={};[].concat(FRENOS,REFRIG,HIDRAULICO).forEach(x=>TODOS[x.id]=x);
 const GRUPO={};FRENOS.forEach(x=>GRUPO[x.id]={t:'cambio de líquido de frenos',c:COMUN_FRENOS});REFRIG.forEach(x=>GRUPO[x.id]={t:'cambio de refrigerante',c:COMUN_REF});HIDRAULICO.forEach(x=>GRUPO[x.id]={t:'cambio de hidráulico',c:COMUN_HID});
 
 /* ---------- tarjetas de producto ---------- */
+// Foto del producto del servicio (si no hay, el mismo placeholder del catálogo)
 function foto(x){const ph=phHTML({b:x.marca,n:x.nombre,c:'x'}).replace('<span class="ph','<span hidden class="ph');
- const im=(s,n)=>`<img data-f src="${esc(s)}" alt="${esc(n)}" loading="lazy" decoding="async" width="180" height="180">`;
+ const im=(s,n)=>`<img data-f src="${esc(enRaiz(s))}" alt="${esc(n)}" loading="lazy" decoding="async" width="180" height="180">`;
  return x.img2?`<div class="lqim dos">${ph}${im(x.img,'Refrigerante Mobil')}${im(x.img2,'Refrigerante Terpel')}</div>`:`<div class="lqim">${ph}${im(x.img,x.nombre)}</div>`}
 function tarjeta(x,comun){return`<article class="lq">${foto(x)}<div class="lqb"><small>${esc(x.marca)}${x.pres?' · '+esc(x.pres):''}</small><h3>${esc(x.nombre)}</h3>${x.tag?`<span class="tag">${esc(x.tag)}</span>`:''}<p>${esc(x.desc)}</p>
  <ul class="lqul">${(comun||[]).map(c=>'<li>'+esc(c)+'</li>').join('')}</ul><div class="lqp"><span>Valor del cambio</span><b>${money(x.precio)}</b></div><button type="button" class="btn red" data-lq="${x.id}">Solicitar este cambio</button></div></article>`}
@@ -51,9 +54,11 @@ function combo(inp,opts,pick){const box=document.createElement('div');box.classN
  inp.addEventListener('focus',draw);inp.addEventListener('input',()=>{draw();pick()});
  box.onmousedown=e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();inp.value=b.textContent;box.classList.remove('on');pick(true)};
  inp.addEventListener('blur',()=>setTimeout(()=>box.classList.remove('on'),120))}
+// Camiones pesados (series 17xx, 24xx, tractomulas...): no se estima la cantidad de valvulina porque varía mucho, se confirma con el taller
 const PESADO=/\b(17\d\d|24\d\d|1932|constellation|stralis|tector|actros|atego|cargo 1[79]|cargo 2|f-9000|hd1[27]0|hd270|fvr|fvz|ftr|fsr|fuso f[vn]|fuso fv|hino 500 (fd|fg|gd|gh|fl)|hino 700|worker|delivery 11|volqueta|tractocami|bus|kenworth|freightliner|mack|volvo|scania|international|sinotruk|howo|agrale 10000|prostar)\b/i;
 const pesado=(k,m)=>claseDe(k,m)==='camion'&&PESADO.test(k+' '+m);
 /* Litros de la caja: dato investigado (VAL_I) o, si el modelo no está, una cantidad estimada por tipo de vehículo */
+// Litros de valvulina del vehículo: primero la tabla de valvulina.js, si no hay se estima por clase
 function caja(k,m){const v=VAL_I[k+'|'+m];if(v)return{L:v,src:'i'};
  if(isM(k))return{L:0.12,src:'e'};
  const c=claseDe(k,m);if(c==='camion')return pesado(k,m)?{L:0,src:'n'}:{L:5,src:'e'};
@@ -93,6 +98,7 @@ function drawProds(){const f=familias(),bs=[...new Set(f.map(o=>o.b))].sort((a,b
 $('#vbrands').onclick=e=>{const b=e.target.closest('[data-vb]');if(!b)return;marcaSel=b.dataset.vb;drawProds()};
 $('#vprods').onclick=e=>{const b=e.target.closest('[data-vp]');if(!b)return;prodSel=P[b.dataset.vp];drawProds();calc()};
 let Q=null;
+// Calcula el precio del servicio de valvulina con producto + mano de obra
 function calc(){const dl=$('#vdl');Q=null;const btn=$('#vsend');btn.disabled=true;
  const fila=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`;
  if(!V){dl.innerHTML=fila('Vehículo','Elige marca y modelo')+fila('Valvulina',prodSel?esc(prodSel.n):'Elige una marca');$('#vtot').textContent='$0';$('#vnote').textContent='';return}

@@ -1,4 +1,5 @@
 (function(){
+if($('#rv')){   // formulario viejo: solo existe en las páginas antiguas del servidor; el registro nuevo es js/guiado.js
 /* ---------- Formulario: registrar mi vehículo ---------- */
 // Mensajes de error del formulario de registro
 const MSG={placa:'Revisa la placa: debe verse como ABC123 (carro) o ABC12D (moto).',celular:'Escribe un celular colombiano de 10 dígitos que empiece por 3.',km:'Escribe el kilometraje que marca tu vehículo (solo números, por ejemplo 48000).',valor:'Escribe el valor del cambio en pesos, solo números (por ejemplo 120000), o déjalo vacío.',acepta:'Debes aceptar el tratamiento de datos para registrarte.',fecha:'Escribe la fecha de tu cambio de aceite (no puede ser futura).',cantidad:'Escribe la cantidad en cuartos, por ejemplo 4 o 5.25.',celular_distinto:'Esa placa ya está registrada con otro celular. Escribe el mismo celular con el que te registraste, o contáctanos por WhatsApp.',ocupado:'Hay muchas solicitudes en este momento. Intenta de nuevo en un minuto.',sin_api:'El registro en línea todavía no está activado. Escríbenos con el botón de WhatsApp y te registramos.',red:'No pudimos enviar tu registro. Revisa tu conexión e intenta de nuevo.',error:'No pudimos guardar tu registro. Intenta de nuevo o escríbenos con el botón de WhatsApp.'};
@@ -46,12 +47,13 @@ dl('dlm',Object.keys(VEH).map(b=>b.replace(/\s*\(moto\)/,'')));$('#rm').setAttri
 const mods=()=>{const b=$('#rm').value.trim().toLowerCase(),k=Object.keys(VEH).find(x=>x.replace(/\s*\(moto\)/,'').toLowerCase()===b);dl('dlmo',k?Object.keys(VEH[k]):[])};
 $('#rm').addEventListener('input',mods);$('#rmo').setAttribute('list','dlmo');
 $('#rotro').onclick=()=>{$('#rv').reset();SV.value='aceite_filtros';AGR.limpiar();ultimo=null;$('#rcita').hidden=true;$('#rtarj').innerHTML='';$('#rv').hidden=false;$('#rok').hidden=true;$('#rp').focus()};
-/* ---------- Código QR para el local (página /qr/); lleva a /ingreso/ (placa + kilometraje) ---------- */
+}
+/* ---------- Código QR para el local (página /qr/); lleva a /registro/ ---------- */
 function dibujar(){const u=$('#qrurl').value.trim(),box=$('#qrbox');
  if(!/^https?:\/\//i.test(u)){box.innerHTML='<p class="hint">Escribe la dirección completa de tu página (empieza por https://).</p>';return}
  const q=qrcode(0,'M');q.addData(u);q.make();box.innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}
-function base(){let b='';try{b=location.origin}catch(e){}return /^https?:/i.test(b)&&!/claudeusercontent|localhost|127\.0\.0\.1/.test(b)?b+'/ingreso/':''}
-window.qrIniciar=()=>{const b=base();$('#qrurl').value=b||'https://multiserviciosjrg.com/ingreso/';$('#qrwarn').hidden=!!b;dibujar()};
+function base(){let b='';try{b=location.origin}catch(e){}return /^https?:/i.test(b)&&!/claudeusercontent|localhost|127\.0\.0\.1/.test(b)?b+'/registro/':''}
+window.qrIniciar=()=>{const b=base();$('#qrurl').value=b||'https://multiserviciosjrg.com/registro/';$('#qrwarn').hidden=!!b;dibujar()};
 $('#qrurl').oninput=dibujar;
 $('#qrprint').onclick=()=>{document.body.classList.add('pq');print();setTimeout(()=>document.body.classList.remove('pq'),800)};
 $('#qrpng').onclick=()=>{const s=$('#qrbox svg');if(!s)return;const W=1200,x=new XMLSerializer().serializeToString(s),im=new Image();

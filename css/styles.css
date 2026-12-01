@@ -463,3 +463,16 @@ a.cartbtn{text-decoration:none;display:inline-block}
 /* Equivalencias en la página de producto (filtros) */
 .pp-eq td{word-break:break-word}.pp-eq td em{color:var(--steel);font-size:.85rem}
 .pp-eq .pp-eqsep th{width:auto;background:var(--sky);color:var(--navy);text-transform:uppercase;letter-spacing:.04em;font-size:.78rem}
+
+/* ===== Registro paso a paso (QR · /ingreso/): letra grande y una pregunta por pantalla ===== */
+.gq .gbig{display:grid;gap:14px}.gq .gbig .ropt{padding:26px}.gq .gbig .ropt b{font-size:1.5rem}.gq .gbig .ropt span{font-size:1.1rem}
+.gq .panel{max-width:680px}.gq .panel label{font-size:1.15rem;font-weight:800;margin-top:18px}.gq .panel input,.gq .panel select{font-size:1.25rem;padding:15px 14px;min-height:56px}
+.gq .panel input[type=checkbox]{min-height:0;width:24px;height:24px}.gq .gt{font:400 1.7rem 'Alfa Slab One';color:var(--navy);margin:0 0 8px}.gq .gp{color:var(--steel);font-weight:800;margin:0 0 8px}
+.gq .gbar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 0 20px}.gq .gbar i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .25s}
+.gq .gnav{display:flex;justify-content:space-between;gap:12px;margin-top:26px}.gq .gnav .btn{font-size:1.2rem;padding:16px 32px}.gq .gnav .chip{font-size:1.1rem;padding:14px 22px}
+.gq .chip{font-size:1.05rem;padding:12px 18px}.gq .oils{display:grid;gap:8px;margin-top:10px;max-height:320px;overflow:auto}.gq .oil{font-size:1.02rem}
+.gq .fb select{font-size:1.05rem;min-height:50px;padding:10px}.gq .fh{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.gq .fq select{width:auto;min-height:44px;font-size:1rem;padding:6px 10px;display:inline-block}
+.gq .gtot{background:#F1F6FF;border-radius:14px;padding:14px 16px;margin-top:16px;font-weight:800;color:var(--navy);font-size:1.2rem}
+.gq .gsum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:10px 0}.gq .gsum dt{color:var(--steel);font-weight:700}.gq .gsum dd{margin:0;font-weight:800;color:var(--navy)}
+.gq .gqty{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.gq .gqty select{width:auto;min-width:96px}.gq .gqty b{color:var(--navy);font-size:1.2rem}.gq .gwa{margin-top:22px;font-size:1.05rem}
+@media(max-width:560px){.gq .gnav .btn{padding:15px 22px}.gq .gsum{grid-template-columns:1fr}}

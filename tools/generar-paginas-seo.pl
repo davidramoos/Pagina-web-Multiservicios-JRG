@@ -93,12 +93,11 @@ my $anchor_cotizar  = q{<section class="view" id="v-cotizar"><div class="pagehea
 my $anchor_nosotros = q{<section class="view" id="v-nosotros"><div class="pagehead"><div class="wrap"><h1>Quiénes somos</h1><p>Experiencia en lubricación y mantenimiento automotriz, con un servicio transparente y cercano.</p></div></div>};
 my $anchor_contacto = q{<section class="view" id="v-contacto"><div class="pagehead"><div class="wrap"><h1>Hablemos</h1><p>Solicita tu cita desde aquí o escríbenos con el botón de WhatsApp.</p></div></div>};
 my $anchor_liquidos = q{<section class="view" id="v-liquidos"><div class="pagehead"><div class="wrap"><h1>Cambio de líquidos</h1><p>Frenos, valvulina, refrigerante e hidráulico, con máquina de succión y el producto que tú elijas. Mira la marca, el valor y todo lo que le hacemos a tu vehículo.</p></div></div>};
-my $anchor_registro = q{<section class="view" id="v-registro"><div class="pagehead"><div class="wrap"><h1>Tu tarjeta de cambio</h1><p>Registra tu vehículo una sola vez y lleva tu tarjeta de cambios de aceite en el celular, con tus beneficios y tu kilometraje.</p></div></div>};
+my $anchor_registro = q{<section class="view" id="v-registro"><div class="pagehead"><div class="wrap"><h1>Registra tu cambio de aceite</h1><p>Elige una opción. Es rápido y te vamos guiando paso a paso. Aquí también ves tu tarjeta de cambio y tu kilometraje.</p></div></div>};
 my $anchor_productos = q{<section class="view" id="v-productos"><div class="pagehead"><div class="wrap"><h1>Tienda JRG</h1><p>Nuestro inventario completo con precios. Busca por nombre, marca, referencia, viscosidad o vehículo.</p><input id="pq" class="bigsearch" type="search" placeholder="Buscar producto: Castrol 20W50, filtro Kia Picanto, ambientador…" aria-label="Buscar producto"></div></div>};
 my $anchor_datos    = q{<section class="view" id="v-datos"><div class="pagehead"><div class="wrap"><h1>Tratamiento de datos personales</h1>};
 my $anchor_terminos = q{<section class="view" id="v-terminos"><div class="pagehead"><div class="wrap"><h1>Términos y condiciones</h1>};
 my $anchor_qr       = q{<section class="view" id="v-qr"><div class="pagehead"><div class="wrap"><h1>Código QR del registro</h1>};
-my $anchor_ingreso  = q{<section class="view" id="v-ingreso"><div class="pagehead"><div class="wrap"><h1>Bienvenido a Multiservicios JRG</h1>};
 my $productos_h1p = q{<h1>Tienda JRG</h1><p>Nuestro inventario completo con precios. Busca por nombre, marca, referencia, viscosidad o vehículo.</p>};
 
 for my $a ($anchor_head,$anchor_og,$anchor_boot_tag,$anchor_cotizar,$anchor_nosotros,$anchor_contacto,$anchor_liquidos,$anchor_registro,$anchor_productos) {
@@ -152,7 +151,7 @@ my @main = (
    meta=>'Registra tu vehículo una sola vez y lleva tu tarjeta de cambios de aceite en el celular, con tu kilometraje y tus beneficios.',
    h2=>'Tu tarjeta de cambio de aceite en el celular',
    p1=>'Olvídate de la tarjeta de papel: regístrate una vez con tu placa y celular, y guardamos tu historial de cambios, el aceite que usas y cuándo te toca el próximo, por kilometraje o por fecha.',
-   p2=>'También puedes reportar tu kilometraje actual cuando quieras, para que tu tarjeta esté siempre al día, y agendar tu próxima visita desde el mismo formulario.' },
+   p2=>'Si ya cambiaste aquí, solo escribes tu placa y tu kilometraje; si es tu primera vez, eliges tu vehículo y tu aceite de listas, sin escribir nada a mano.' },
 
  # Páginas sin texto SEO extra (legales y del local). qr e ingreso no se indexan (noindex).
  { folder=>'datos', view=>'datos', anchor=>$anchor_datos,
@@ -164,7 +163,7 @@ my @main = (
  { folder=>'qr', view=>'qr', anchor=>$anchor_qr, noindex=>1,
    title=>'Código QR del registro | Multiservicios JRG',
    meta=>'Código QR del local de Multiservicios JRG para el ingreso de clientes.' },
- { folder=>'ingreso', view=>'ingreso', anchor=>$anchor_ingreso, noindex=>1,
+ { folder=>'ingreso', view=>'registro', anchor=>$anchor_registro, noindex=>1,   # alias de /registro/ (QR antiguos)
    title=>'Ingreso al taller | Multiservicios JRG',
    meta=>'Escribe tu placa y tu kilometraje para ver tu tarjeta de cambios o registrar tu vehículo en Multiservicios JRG.' },
 );

@@ -83,8 +83,12 @@ window.JRGTarjeta.kmHTML=kmHTML;window.JRGTarjeta.kmOn=kmOn;
 
 /* ---------- Modos del registro ---------- */
 // Cambia entre "registrar vehículo nuevo" y "ya soy cliente"
-function modoReg(m){$$('.ropt').forEach(o=>{const s=o.dataset.m===m;o.classList.toggle('sel',s);o.setAttribute('aria-pressed',s)});$('#rpane1').hidden=m!=='nuevo';$('#rpane2').hidden=m!=='cliente';const t=m==='nuevo'?$('#rp'):$('#cvp');if(t)t.focus({preventScroll:true})}
-$$('.ropt').forEach(b=>b.onclick=()=>modoReg(b.dataset.m));
+function modoReg(m){
+ if(m==='nuevo'&&window.guiado){go('registro');guiado('primera');return}
+ const p1=$('#rpane1'),p2=$('#rpane2');
+ if(m==='cliente'&&p2&&$('#g0')){$('#g0').hidden=true;$('#gw').hidden=true;$('#gok').hidden=true;p2.hidden=false;const t=$('#cvp');if(t)try{t.focus({preventScroll:true})}catch(e){};return}   // /registro/ nuevo: solo ver la tarjeta
+ $$('.ropt[data-m]').forEach(o=>{const s=o.dataset.m===m;o.classList.toggle('sel',s);o.setAttribute('aria-pressed',s)});if(p1)p1.hidden=m!=='nuevo';if(p2)p2.hidden=m!=='cliente';const t=m==='nuevo'?$('#rp'):$('#cvp');if(t)t.focus({preventScroll:true})}
+$$('[data-m]').forEach(b=>b.onclick=()=>modoReg(b.dataset.m));
 window.modoRegistro=modoReg;
 const cerr=t=>{const e=$('#cverr');e.innerHTML=t||'';e.hidden=!t};
 const cv=$('#rcl');
@@ -100,3 +104,4 @@ if(cv)cv.onsubmit=async e=>{e.preventDefault();cerr('');$('#cres').innerHTML='';
  $('#cres').innerHTML=html(r,pl,{kmp:kp&&kp.ok&&kp.km?kp:null})+kmHTML(r,pl);kmOn(r,pl);$('#cres').scrollIntoView({block:'start',behavior:'smooth'})};
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='cvN')modoReg('nuevo')});
 })();
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='g_vol'&&window.ingresoIniciar)ingresoIniciar()});

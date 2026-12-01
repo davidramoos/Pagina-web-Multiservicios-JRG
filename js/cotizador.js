@@ -25,7 +25,7 @@ function costoAceite(sel,cu,mode){const f=FAM[famKey(sel)]||{},C=f.c,G=f.g;let t
  return{costo,txt}}
 /* ---------- aceites: marca, viscosidad y buscador; lista completa ---------- */
 let selOil=null,lastType=null,svc='aceite',PRES='mix',fuel='g',motor=null;
-const moto=()=>isMoto(vehKey());
+let motoOv=null;const moto=()=>motoOv!==null?motoOv:isMoto(vehKey());
 // Aceites que se ofrecen según el vehículo (moto o carro) y solo los que hay en stock
 const oilPool=()=>{const k=vehKey();
  if(svc==='valv')return VOILS.filter(o=>!/HIDRAUL|HYDRAUL/i.test(o.n)&&(!k||/SCOOTER|MOTO/i.test(o.n)===isMoto(k)));
@@ -96,7 +96,8 @@ function compat(def,k,m){const rx=vehRx(k,m),brx=new RegExp('(^|[^A-Z])(?:'+NU(k
  /* los códigos del taller de 1 a 4 dígitos (p. ej. «2006») también son años: solo valen si el nombre menciona el modelo o la marca */
  const rtL=rt.filter(t=>!/^\d{1,4}$/.test(t)),rtS=rt.filter(t=>/^\d{1,4}$/.test(t)),mm=p=>rx.test(NU(p.n)),bm=p=>brx.test(NU(p.n));
  const rec=p=>def[3](p)&&(tokHit(p,rtL)||(tokHit(p,rtS)&&(mm(p)||bm(p))));
- let l=P.filter(p=>p.c==='fc'&&(id==='fc'||id==='ft')&&diesel()?(!gas(p)&&(id==='ft'||!trapHit(p))&&(hit(p)||rec(p)||(def[3](p)&&(mm(p)||(id==='ft'&&bm(p)))))):(def[3](p)&&(mm(p)||rec(p))));
+ const dsl=p=>!diesel()&&fuel!=='d'&&/DIESEL|DIÉSEL/i.test(p.n)&&!/GASOLINA/i.test(p.n);
+ let l=P.filter(p=>!dsl(p)&&(p.c==='fc'&&(id==='fc'||id==='ft')&&diesel()?(!gas(p)&&(id==='ft'||!trapHit(p))&&(hit(p)||rec(p)||(def[3](p)&&(mm(p)||(id==='ft'&&bm(p)))))):(def[3](p)&&(mm(p)||rec(p)))));
  /* camiones y camionetas diésel sin referencia propia del modelo: se ofrecen las de la marca */
  if(!l.length&&diesel()&&id!=='cab')l=P.filter(p=>def[3](p)&&bm(p)&&!(id==='fc'&&gas(p)));
  l.forEach(p=>{p._rec=!!(hit(p)||rec(p));p._mm=mm(p)?1:0});
@@ -242,6 +243,8 @@ async function buscar(pl,cel){const p=(typeof pl==='string'&&pl?pl:$v('placa')).
  $('#rep').onclick=()=>ticket({t:'Repetir mi cambio de aceite',lines:['Vehículo: '+r.vehiculo,'Placa: '+p,'Último cambio: '+u.f+' con '+(u.aceite||'el aceite anterior')+[u.fa&&'filtro de aire '+u.fa,u.fi&&'filtro de aceite '+u.fi].filter(Boolean).map(x=>', '+x).join(''),'Mano de obra: GRATIS si el cambio es completo (aceite + filtro de aceite + filtro de aire)'],total:null,ask:'name'});
  $('#otro').onclick=()=>{modo('nuevo');const pf=prefill(r.vehiculo);if(pf){$('#marca').value=pf[0];$('#modelo').value=pf[1]}selOil=null;onVeh();$('#oq').focus()}}
 $('#findP').onclick=()=>buscar();$('#placa').onkeydown=e=>{if(e.key==='Enter')buscar()};
-window.JRGOil={VOILS,FAM,famKey,costoAceite};
+window.JRGOil={VOILS,FAM,famKey,costoAceite,
+/* Filtros que le sirven a un vehículo (los mismos del cotizador), para el registro: id = fi | fa | fc | ft; c = clase (carro|camioneta|camion); f = g | d */
+ filtros(id,k,m,c,f){const sc=cls,sf=fuel,sm=motoOv;cls=c;fuel=f;motoOv=isMoto(k);try{const d=FT.find(x=>x[0]===id);return{ops:d?compat(d,k,m):[],ref:FBP(id,isMoto(k))||0}}finally{cls=sc;fuel=sf;motoOv=sm}}};
 drawSvc();oilControls();drawOils();drawFilters();calc();
 })();

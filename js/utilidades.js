@@ -122,12 +122,12 @@ function vistaDeRuta(){let pa='/',h='';try{pa=location.pathname;h=(location.hash
  if(s&&FOLDER[s])return{v:s,p:{}};
  if(h&&FOLDER[h])return{v:h,p:{}};return{v:'inicio',p:{}}}
 // Navegación de la página (es una SPA): muestra la vista #v-<nombre> y oculta las demás. Si la vista no existe cae en inicio
-function go(v,p,h){p=p||{};if(!$('#v-'+v))v='inicio';document.title=({cotizar:'Cotizar cambio de aceite',liquidos:'Cambio de líquidos: frenos, valvulina, refrigerante e hidráulico',productos:'Productos',nosotros:'Quiénes somos',contacto:'Contacto',registro:'Registrar mi vehículo',ingreso:'Ingreso al taller',datos:'Tratamiento de datos',terminos:'Términos y condiciones'}[v]||'Cambio de aceite y lubricación en Bogotá')+' | Multiservicios JRG';
+function go(v,p,h){p=p||{};if(v==='ingreso')v='registro';if(!$('#v-'+v))v='inicio';document.title=({cotizar:'Cotizar cambio de aceite',liquidos:'Cambio de líquidos: frenos, valvulina, refrigerante e hidráulico',productos:'Productos',nosotros:'Quiénes somos',contacto:'Contacto',registro:'Registrar mi vehículo',ingreso:'Ingreso al taller',datos:'Tratamiento de datos',terminos:'Términos y condiciones'}[v]||'Cambio de aceite y lubricación en Bogotá')+' | Multiservicios JRG';
  $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
  $$('.mainnav .wrap>a,.mainnav .dd>a').forEach(x=>x.classList.toggle('on',(x.dataset.go||'').split('?')[0]===v));
  if(v==='productos'&&window.shopSet)shopSet(p);
  if(v==='qr'&&window.qrIniciar)qrIniciar();
- if(v==='ingreso'&&window.ingresoIniciar)ingresoIniciar();
+ if(v==='registro'&&window.ingresoIniciar)ingresoIniciar();
  if(v==='contacto'&&p.servicio&&window.setServicio)setServicio(p.servicio);
  $('#drawer').classList.remove('on');
  try{if(h!=='pop'){const st={v:v,p:p},u=location.protocol==='file:'?location.pathname:rutaDe(v,p);if(h==='replace'||(history.state&&history.state.v===v&&location.pathname+location.hash===u))history.replaceState(st,'',u);else history.pushState(st,'',u)}}catch(e){}

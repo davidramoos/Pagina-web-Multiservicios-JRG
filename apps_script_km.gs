@@ -8,6 +8,7 @@
  *                 va en el hueco libre de su propio bloque. Si deja correo, va en la fila «CORREO …» justo debajo del celular.
  *                 Solo mano de obra = se anota («MANO DE OBRA») y no cuenta como cambio. El cambio 6.º (carros y taxis) o 7.º (camionetas y camiones) paga el 50 %.
  *  - km        -> «Ya he cambiado aquí»: queda «PENDIENTE KM …» en la columna L del bloque; al escribir SÍ se agrega solo a la columna J. Si falta el celular, se registra.
+ *  - Aviso inmediato (versión 19, 2-dic-2026): al llegar un registro o un kilometraje, el panel del Excel (se abre solo al abrir el Excel) te lleva en segundos a la fila de esa placa.
  *  - Filtros (versión 18, 2-dic-2026): la página manda las referencias completas del filtro (la puesta + equivalentes + rosca, ej. «HCX-3387 - DO4120 - A-111 ROSCA M18X1,5»); C/D/E admiten hasta 100/100/140 caracteres.
  *  - Pendientes (versión 16): menú JRG > «Ver pendientes de la página» abre un panel que avisa (con sonido) y te lleva solo a la fila del kilometraje o registro nuevo,
  *                 con botones Ir / Aceptar / Descartar. Al abrir el Excel se abre solo si hay pendientes. El correo de aviso trae enlace directo a la fila.
@@ -307,6 +308,7 @@ function registrar_(d) {
     if (r.estado === 'duplicado') return { ok: true, duplicado: true };
     if (r.estado !== 'ok') return { ok: false, error: 'error' };
     CacheService.getScriptCache().remove('p_' + placa);
+    marcarAviso_('registro', placa, r.fila);                // el panel del Excel lo ve en segundos y te lleva a la fila
     avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + miles_(kmN) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, nuevo: r.nuevo, promo: r.promo };
   } finally { lock.releaseLock(); }
@@ -776,7 +778,7 @@ function quitarAmarillo_(sh, filaTitulo) {                // quita el amarillo d
    - Menú JRG > «Ver pendientes de la página»: abre un panel a la derecha con la lista (placa, vehículo, kilometraje) y botones
      «Ir» (te lleva a la fila), «Aceptar» y «Descartar». El panel revisa cada 15 segundos: si llega uno nuevo, suena, lo muestra arriba
      y te lleva solo a esa fila (se puede apagar con la casilla «Llevarme automáticamente»).
-   - Al abrir el Excel (activador «alAbrirHoja», lo crea instalarConfirmacion()) se abre el panel solo si hay pendientes.
+   - Al abrir el Excel (activador «alAbrirHoja», lo crea instalarConfirmacion()) se abre el panel SIEMPRE (desde la versión 19) y, si hay pendientes, te lleva al primero.
    - El correo de aviso trae un enlace que abre el Excel directamente en esa fila.
    Solo funciona en el computador (Google Sheets en el navegador); en la app del celular no hay panel ni menú, pero el enlace del correo sí abre la hoja. */
 function hojaControlActiva_() { return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SHEET_ID); }
@@ -801,11 +803,19 @@ function pendientesWeb() {                                 // lista de lo que es
   }
   return out.reverse();                                    // los bloques nuevos van al final de la hoja: así salen primero
 }
-function irAFila(fila) {                                   // selecciona la celda L de esa fila (donde se escribe SÍ / se borra la marca)
+function irAFila(fila) {                                   // lleva a la fila de esa placa: selecciona de A a L (la placa y la marca PENDIENTE quedan a la vista)
   const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(HOJA_CONTROL);
-  ss.setActiveSheet(sh); sh.setActiveRange(sh.getRange(fila, COL_WEB));
+  ss.setActiveSheet(sh); sh.setActiveRange(sh.getRange(fila, 1, 1, COL_WEB));
   return true;
 }
+/* ---------- Aviso inmediato al panel (versión 19, 2-dic-2026) ----------
+   Cuando la página escribe un registro o un kilometraje, deja en las Propiedades del script un aviso corto
+   {t, tipo, placa, fila}. El panel del Excel lo pregunta cada 4 segundos (leer una propiedad es instantáneo, no lee la hoja)
+   y, si cambió, salta a esa fila, suena y muestra la placa. La lista completa se sigue revisando cada minuto. */
+function marcarAviso_(tipo, placa, fila) {
+  try { PropertiesService.getScriptProperties().setProperty('ULT_AVISO', JSON.stringify({ t: Date.now(), tipo: tipo, placa: placa, fila: fila || 0 })); } catch (err) { console.error(err); }
+}
+function ultimoAviso() { return PropertiesService.getScriptProperties().getProperty('ULT_AVISO') || ''; }
 function irAlPendiente() {                                 // menú JRG > Ir al siguiente pendiente
   const p = pendientesWeb(), ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!p.length) { ss.toast('No hay kilometrajes ni registros pendientes', 'JRG', 5); return; }
@@ -898,7 +908,7 @@ function panelPendientes() {                               // menú JRG > Ver pe
   SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(PANEL_HTML_).setTitle('Pendientes de la página'));
 }
 function alAbrirHoja() {                                   // activador INSTALABLE al abrir el Excel
-  try { if (pendientesWeb().length) { panelPendientes(); irAlPendiente(); } } catch (err) { console.error(err); }
+  try { panelPendientes(); if (pendientesWeb().length) irAlPendiente(); } catch (err) { console.error(err); }   // el panel se abre SIEMPRE: queda vigilando y te lleva a la placa en cuanto llega algo
 }
 const PANEL_HTML_ = `<!doctype html><html><head><base target="_top"><style>
 body{font-family:Arial,sans-serif;margin:10px;color:#1b2a4a;font-size:14px}
@@ -914,7 +924,7 @@ button.ok{background:#1e8e3e;color:#fff;border-color:#1e8e3e}button.no{backgroun
 </style></head><body>
 <h3>Pendientes de la página</h3>
 <label><input type="checkbox" id="auto" checked> Llevarme automáticamente al nuevo</label>
-<p class="hint">Se revisa solo cada 15 segundos. <span id="hora"></span></p>
+<p class="hint">Deja este panel abierto: en cuanto un cliente registra su vehículo o su kilometraje en la página, el Excel te lleva solo a esa placa (revisa cada 4 segundos). <span id="hora"></span></p>
 <div id="av"></div><div id="lista">Cargando…</div>
 <script>
 var vistos=null;
@@ -936,8 +946,11 @@ function pintar(L){
 }
 function cargar(){google.script.run.withSuccessHandler(pintar).withFailureHandler(function(e){document.getElementById('hora').textContent='Error al revisar: '+e.message}).pendientesWeb()}
 function ir(f){google.script.run.irAFila(f)}
+var ultimo=null;
+function vigilar(){google.script.run.withSuccessHandler(function(s){if(ultimo===null){ultimo=s;return}if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}
+ if(a.fila&&document.getElementById('auto').checked)ir(a.fila);cargar()}}).withFailureHandler(function(){}).ultimoAviso()}
 function resp(f,a){google.script.run.withSuccessHandler(function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cargar()}).aceptarPendiente(f,a)}
-cargar();setInterval(cargar,15000);
+cargar();vigilar();setInterval(vigilar,4000);setInterval(cargar,60000);
 </script></body></html>`;
 
 /* ---------- Limpieza de la columna M (se había usado para las fechas; ahora van en K) ---------- */
@@ -983,6 +996,7 @@ function registrarKm_(d) {
     if (!filaPendKm_(bl)) { rg.clearContent(); }
     rg.setBackground('#fff2cc'); bl.sh.getRange(fila, COL_WEB).setValue(marca);
     _COLA = null; cache.remove('p_' + placa);
+    marcarAviso_('km', placa, fila);                        // el panel del Excel lo ve en segundos y te lleva a la fila
     avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + '\nKilometraje informado: ' + miles_(km) + ' km' + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, celular: celRes };
   } finally { lock.releaseLock(); }

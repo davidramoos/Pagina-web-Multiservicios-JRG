@@ -18,7 +18,9 @@ combo($('#modelo'),()=>{const k=vehKey();return k?Object.keys(VEH[k]):[]});
 const famKey=p=>NU(p.b+' '+p.n).replace(/(\d)O\b/g,'$10').replace(/(^| )(CUARTO|CUARTOS|CTO|GALON|GALONES|GLN|GL|1\/4|LITRO|LTS|LT|3\.78|PINTA|PINTAS|VALVULINA|TRANSMISION|DIFERENCIAL|PRESENTACION|NUEVA)(?= |$)/g,' ').replace(/\b\d+(?:[.,]\d+)? ?(LITROS?|LTS?|L)\b/g,' ').replace(/(\d)\/4\b/g,'$1').replace(/[^A-Z0-9]+/g,' ').replace(/(^| )(SAE|API|SN|SP|SL|SM|SJ|CK|CK4|DEXOS|RENAULT|CHEVROLET|GM|MINERAL|SINTETICO|SEMISINTETICO)(?= |$)/g,' ').replace(/(\d{1,2}W) (\d{2,3})/g,'$1$2').replace(/(^| )MX(?= ?\d)/g,' ').replace(/\bMX(\d)/g,'$1').replace(/(^| )A(?= \d)/g,' ').replace(/(\d)\b 1$/,'$1').trim().split(/ +/).sort().join(' ')
 const FAM={};QOILS.concat(VOILS).forEach(p=>{const k=famKey(p),t=p.Lq<2?'c':'g';(FAM[k]=FAM[k]||{})[t]=FAM[k][t]||p});
 // Cuánto cuesta el aceite para los litros que necesita el carro: mezcla galones y cuartos para gastar lo menos posible
-function costoAceite(sel,cu,mode){const f=FAM[famKey(sel)]||{},C=f.c,G=f.g;let txt,costo,gal=0,rem=cu;
+// Valores EXACTOS (orden del dueño 1-dic-2026): no se cobra fracciones de cuarto. Los 4 1/4 de un Aveo cuestan lo mismo que 4 (1 galón); un 3/4 sube a 1 cuarto. El medio cuarto (0,5) sí es una presentación real y se deja.
+const cuartosCobro=cu=>{const fr=cu-Math.floor(cu+1e-9);return(Math.abs(fr-0.25)<1e-9||Math.abs(fr-0.75)<1e-9)?Math.round(cu):cu};
+function costoAceite(sel,cu,mode){cu=cuartosCobro(cu);const f=FAM[famKey(sel)]||{},C=f.c,G=f.g;let txt,costo,gal=0,rem=cu;
  if(C&&G&&mode!=='cuartos'){gal=Math.floor(cu/4+1e-9);rem=cu-gal*4;costo=gal*G.p+rem*C.p;txt=[gal&&gal+(gal===1?' galón':' galones'),rem&&rem+(rem===1?' cuarto':' cuartos')].filter(Boolean).join(' + ')}
  else if(C){costo=cu*C.p;txt=cu+(cu===1?' cuarto':' cuartos')}
  else{costo=cu*G.p/4;txt=cu+(cu===1?' cuarto':' cuartos')+' (de galón: '+money(G.p/4)+' cada cuarto)'}

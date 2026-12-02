@@ -927,7 +927,7 @@ button.ok{background:#1e8e3e;color:#fff;border-color:#1e8e3e}button.no{backgroun
 <p class="hint">Deja este panel abierto: en cuanto un cliente registra su vehículo o su kilometraje en la página, el Excel te lleva solo a esa placa (revisa cada 4 segundos). <span id="hora"></span></p>
 <div id="av"></div><div id="lista">Cargando…</div>
 <script>
-var vistos=null;
+var vistos=null,avK='';
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function clave(p){return p.fila+'|'+p.marca}
 function bip(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},350)}catch(e){}}
@@ -935,13 +935,14 @@ function pintar(L){
  document.getElementById('hora').textContent='Última revisión: '+new Date().toLocaleTimeString();
  var nuevos=[];if(vistos)L.forEach(function(p){if(!vistos[clave(p)])nuevos.push(p)});
  vistos={};L.forEach(function(p){vistos[clave(p)]=1});
+ if(avK&&!vistos[avK]){avK='';document.getElementById('av').style.display='none'}   // ya se atendió: quita el aviso «¡Nuevo!»
  if(!L.length){document.getElementById('av').style.display='none';document.getElementById('lista').innerHTML='<div id="vacio">No hay nada pendiente ✓</div>';return}
  document.getElementById('lista').innerHTML=L.map(function(p){var n=nuevos.some(function(x){return clave(x)===clave(p)});
   return '<div class="it '+(p.tipo==='km'?'km':'reg')+(n?' nuevo':'')+'"><div class="t">'+esc(p.placa||'(sin placa)')+' · '+(p.tipo==='km'?esc(p.km)+' km':'Registro nuevo')+'</div>'+
   '<div class="s">'+esc(p.vehiculo)+(p.fecha?' · enviado el '+esc(p.fecha):'')+' · fila '+p.fila+'</div>'+
   '<button onclick="ir('+p.fila+')">Ir</button><button class="ok" onclick="resp('+p.fila+',true)">Aceptar</button>'+'<button class="no" onclick="resp('+p.fila+',false)">'+(p.tipo==='km'?'Descartar':'Rechazar')+'</button>'+'</div>'}).join('');
  if(nuevos.length){var p=nuevos[0];bip();var av=document.getElementById('av');av.style.display='block';
-  av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro');
+  avK=clave(p);av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro');
   if(document.getElementById('auto').checked)ir(p.fila)}
 }
 function cargar(){google.script.run.withSuccessHandler(pintar).withFailureHandler(function(e){document.getElementById('hora').textContent='Error al revisar: '+e.message}).pendientesWeb()}

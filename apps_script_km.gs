@@ -8,6 +8,8 @@
  *                 va en el hueco libre de su propio bloque. Si deja correo, va en la fila «CORREO …» justo debajo del celular.
  *                 Solo mano de obra = se anota («MANO DE OBRA») y no cuenta como cambio. El cambio 6.º (carros y taxis) o 7.º (camionetas y camiones) paga el 50 %.
  *  - km        -> «Ya he cambiado aquí»: queda «PENDIENTE KM …» en la columna L del bloque; al escribir SÍ se agrega solo a la columna J. Si falta el celular, se registra.
+ *  - Pendientes (versión 16): menú JRG > «Ver pendientes de la página» abre un panel que avisa (con sonido) y te lleva solo a la fila del kilometraje o registro nuevo,
+ *                 con botones Ir / Aceptar / Descartar. Al abrir el Excel se abre solo si hay pendientes. El correo de aviso trae enlace directo a la fila.
  *  - correo    -> un cliente ya registrado agrega su correo desde la tarjeta (se verifica con su celular); queda también en CONTROL 2026.
  *  - enviarRecordatorios() -> corre sola cada día: manda un correo cada ~25 días a quien aceptó (máx. 6 seguidos sin
  *                 que haga un cambio nuevo). Cada correo trae un enlace para darse de baja.
@@ -303,7 +305,7 @@ function registrar_(d) {
     if (r.estado === 'duplicado') return { ok: true, duplicado: true };
     if (r.estado !== 'ok') return { ok: false, error: 'error' };
     CacheService.getScriptCache().remove('p_' + placa);
-    avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + miles_(kmN) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.');
+    avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + miles_(kmN) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.' + enlaceFila_(placa));
     return { ok: true, nuevo: r.nuevo, promo: r.promo };
   } finally { lock.releaseLock(); }
 }
@@ -384,7 +386,7 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
       sh.getRange(fila, 7).setValue(o.f).setNumberFormat('dd/MM/yy'); if (o.cant !== '') sh.getRange(fila, 6).setNumberFormat('# ?/?');
       sh.getRange(fila + 1, 1).setValue('CEL ' + o.cel + (o.nombre ? ' - ' + o.nombre : ''));
       if (o.correo) sh.getRange(fila + 2, 1).setValue('CORREO ' + o.correo);
-      _COLA = null; return { estado: 'ok', nuevo: true, promo: false, valor: o.valor };
+      _COLA = null; return { estado: 'ok', nuevo: true, promo: false, valor: o.valor, fila: fila };
     }
     // ---- placa que ya está: se usa el espacio de su propio bloque ----
     const sh = bl.sh, celCtl = (() => { for (const r of bl.V) { const a = String(r[0]).trim(); if (esCel_(a)) { const m = RX_CELNUM.exec(a); if (m) return m[1]; } } return ''; })();
@@ -404,7 +406,7 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
     _COLA = null;
     if (!celCtl) ponerCel_(o.placa, o.cel, o.nombre);        // «a clientes que no hayan registrado el celular»: queda como dato faltante ya registrado
     if (o.correo) ponerCorreo_(o.placa, o.correo);
-    return { estado: 'ok', nuevo: false, promo: promo, valor: valor };
+    return { estado: 'ok', nuevo: false, promo: promo, valor: valor, fila: fila };
   } catch (err) { console.error(err); return { estado: 'no' }; }
 }
 
@@ -740,13 +742,7 @@ function confirmarWeb_(e) {
       const resp = ui.alert('Registro enviado desde la página', 'Este carro se está registrando, ¿deseas registrarlo?\n\nVehículo: ' + titulo + '\nCambio del ' + g[0] + ' · ' + miles_(String(g[3]).replace(/\D/g, '') || g[3]) + ' km' + (g[1] ? ' · valor ' + g[1] : '') + (/CEL DIFERENTE/i.test(viejo) ? '\n\nOJO: el celular enviado es distinto al que ya tiene este carro en CONTROL.' : ''), ui.ButtonSet.YES_NO);
       if (resp !== ui.Button.YES) { rg.setValue(/^PENDIENTE/i.test(viejo) ? viejo : MARCA_WEB); return true; }
       rg.clearContent();
-      if (ini >= 0) {                                      // quita el amarillo de las filas ya confirmadas de ese vehículo
-        const n = 40, B = sh.getRange(2 + ini, 1, n, COL_WEB), bg = B.getBackgrounds(), V = B.getDisplayValues();
-        for (let k = 0; k < n; k++) {
-          const a = String(V[k][0]).trim(); if (k > 0 && a && !esCel_(a)) break;
-          if (bg[k][0] === '#fff2cc' && !/^PENDIENTE/i.test(String(V[k][COL_WEB - 1]))) sh.getRange(2 + ini + k, 1, 1, COL_WEB).setBackground(null);
-        }
-      }
+      if (ini >= 0) quitarAmarillo_(sh, 2 + ini);
       SpreadsheetApp.getActive().toast('Registro confirmado' + (extraerPlaca_(titulo) ? ': ' + extraerPlaca_(titulo) : ''), 'JRG', 5);
       return true;
     }
@@ -755,13 +751,121 @@ function confirmarWeb_(e) {
 }
 function alEditarConfirmar(e) { confirmarWeb_(e); }      // activador INSTALABLE: los sencillos (onEdit) no pueden mostrar mensajes con botones SÍ/NO
 function instalarConfirmacion() {                         // se ejecuta UNA vez desde el editor: crea el activador que muestra los mensajes de confirmación
-  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'alEditarConfirmar') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'alEditarConfirmar' || t.getHandlerFunction() === 'alAbrirHoja') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('alEditarConfirmar').forSpreadsheet(SpreadsheetApp.openById(SHEET_ID)).onEdit().create();
-  console.log('Activador de confirmación instalado');
+  ScriptApp.newTrigger('alAbrirHoja').forSpreadsheet(SpreadsheetApp.openById(SHEET_ID)).onOpen().create();   // al abrir el Excel: si hay pendientes, abre el panel y te lleva al primero
+  console.log('Activadores instalados: confirmación (al editar) y panel de pendientes (al abrir)');
 }
 function onOpen() {
-  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addToUi(); } catch (err) { console.error(err); }
+  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addToUi(); } catch (err) { console.error(err); }
 }
+
+function quitarAmarillo_(sh, filaTitulo) {                // quita el amarillo de las filas ya confirmadas del bloque que empieza en filaTitulo
+  const n = Math.min(40, sh.getLastRow() - filaTitulo + 1); if (n < 1) return;
+  const B = sh.getRange(filaTitulo, 1, n, COL_WEB), bg = B.getBackgrounds(), V = B.getDisplayValues();
+  for (let k = 0; k < n; k++) {
+    const a = String(V[k][0]).trim(); if (k > 0 && a && !esCel_(a)) break;
+    if (bg[k][0] === '#fff2cc' && !/^PENDIENTE/i.test(String(V[k][COL_WEB - 1]))) sh.getRange(filaTitulo + k, 1, 1, COL_WEB).setBackground(null);
+  }
+}
+
+/* ---------- Aviso de pendientes dentro del Excel (versión 16, 1-dic-2026) ----------
+   Cuando un cliente envía su kilometraje («Ya he cambiado aquí») o un registro nuevo, no hay que buscar la placa:
+   - Menú JRG > «Ver pendientes de la página»: abre un panel a la derecha con la lista (placa, vehículo, kilometraje) y botones
+     «Ir» (te lleva a la fila), «Aceptar» y «Descartar». El panel revisa cada 15 segundos: si llega uno nuevo, suena, lo muestra arriba
+     y te lleva solo a esa fila (se puede apagar con la casilla «Llevarme automáticamente»).
+   - Al abrir el Excel (activador «alAbrirHoja», lo crea instalarConfirmacion()) se abre el panel solo si hay pendientes.
+   - El correo de aviso trae un enlace que abre el Excel directamente en esa fila.
+   Solo funciona en el computador (Google Sheets en el navegador); en la app del celular no hay panel ni menú, pero el enlace del correo sí abre la hoja. */
+function hojaControlActiva_() { return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SHEET_ID); }
+function enlaceFila_(placa) {                              // enlace que abre CONTROL 2026 en la fila PENDIENTE de esa placa ('' si no se puede)
+  try {
+    const bl = bloque_(placa); if (!bl) return '';
+    let fila = 0; bl.V.forEach((r, i) => { if (/^PENDIENTE/i.test(String(r[COL_WEB - 1]).trim())) fila = bl.fila0 + i; });
+    if (!fila) return '';
+    const ss = SpreadsheetApp.openById(SHEET_ID), sh = ss.getSheetByName(HOJA_CONTROL);
+    return '\n\nAbrir directo en la fila ' + fila + ':\n' + ss.getUrl().replace(/\/edit.*$/, '') + '/edit#gid=' + sh.getSheetId() + '&range=A' + fila + ':L' + fila;
+  } catch (err) { console.error(err); return ''; }
+}
+function pendientesWeb() {                                 // lista de lo que está pendiente en CONTROL 2026 (columna L), lo más reciente primero
+  const sh = hojaControlActiva_().getSheetByName(HOJA_CONTROL), last = sh.getLastRow(); if (last < 2) return [];
+  const A = sh.getRange(2, 1, last - 1, 1).getDisplayValues(), L = sh.getRange(2, COL_WEB, last - 1, 1).getDisplayValues(), out = [];
+  let titulo = '';
+  for (let i = 0; i < A.length; i++) {
+    const a = String(A[i][0]).trim(); if (a && !esCel_(a)) titulo = a;
+    const l = String(L[i][0]).trim(); if (!/^PENDIENTE/i.test(l)) continue;
+    const km = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2}\/\d{2}\/\d{2}))?/i.exec(l);
+    out.push({ fila: i + 2, tipo: km ? 'km' : 'registro', placa: extraerPlaca_(titulo) || '', vehiculo: titulo, km: km ? km[1] : '', fecha: km && km[2] ? km[2] : '', marca: l });
+  }
+  return out.reverse();                                    // los bloques nuevos van al final de la hoja: así salen primero
+}
+function irAFila(fila) {                                   // selecciona la celda L de esa fila (donde se escribe SÍ / se borra la marca)
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(HOJA_CONTROL);
+  ss.setActiveSheet(sh); sh.setActiveRange(sh.getRange(fila, COL_WEB));
+  return true;
+}
+function irAlPendiente() {                                 // menú JRG > Ir al siguiente pendiente
+  const p = pendientesWeb(), ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!p.length) { ss.toast('No hay kilometrajes ni registros pendientes', 'JRG', 5); return; }
+  irAFila(p[0].fila);
+  ss.toast((p[0].tipo === 'km' ? 'Kilometraje ' + p[0].km + ' km' : 'Registro nuevo') + ' · ' + (p[0].placa || p[0].vehiculo) + (p.length > 1 ? ' (quedan ' + p.length + ')' : ''), 'JRG', 8);
+}
+function aceptarPendiente(fila, aceptar) {                 // botones «Aceptar» / «Descartar» del panel
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_CONTROL), c = sh.getRange(fila, COL_WEB), v = String(c.getDisplayValue()).trim();
+  if (!/^PENDIENTE/i.test(v)) return { ok: false, msg: 'Ya no está pendiente' };
+  if (/^PENDIENTE KM/i.test(v)) { confirmarKm_(sh, fila, v, aceptar ? 'SÍ' : 'NO'); return { ok: true }; }
+  if (!aceptar) return { ok: false, msg: 'Un registro no se descarta desde aquí: revísalo en la fila y bórralo a mano si no va' };
+  c.clearContent();                                         // registro: igual que borrar «PENDIENTE WEB»
+  const A = sh.getRange(2, 1, fila - 1, 1).getDisplayValues();
+  for (let i = A.length - 1; i >= 0; i--) { const a = String(A[i][0]).trim(); if (a && !esCel_(a)) { quitarAmarillo_(sh, 2 + i); break; } }
+  SpreadsheetApp.getActive().toast('Registro confirmado', 'JRG', 5);
+  return { ok: true };
+}
+function panelPendientes() {                               // menú JRG > Ver pendientes de la página
+  SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(PANEL_HTML_).setTitle('Pendientes de la página'));
+}
+function alAbrirHoja() {                                   // activador INSTALABLE al abrir el Excel
+  try { if (pendientesWeb().length) { panelPendientes(); irAlPendiente(); } } catch (err) { console.error(err); }
+}
+const PANEL_HTML_ = `<!doctype html><html><head><base target="_top"><style>
+body{font-family:Arial,sans-serif;margin:10px;color:#1b2a4a;font-size:14px}
+h3{margin:0 0 6px;font-size:16px}.hint{color:#667;font-size:12px;margin:4px 0 10px}
+.it{border:1px solid #d7deea;border-radius:8px;padding:8px;margin:0 0 8px;background:#fff}
+.it.km{border-left:5px solid #f1c232}.it.reg{border-left:5px solid #3c78d8}.it.nuevo{background:#fff8d6;animation:pul 1s 3}
+@keyframes pul{50%{background:#ffe48a}}
+.t{font-weight:bold;font-size:15px}.s{color:#445;font-size:13px;margin:2px 0 6px}
+button{font-size:13px;padding:5px 9px;margin:2px 4px 0 0;border-radius:6px;border:1px solid #9aa;background:#f4f6fa;cursor:pointer}
+button.ok{background:#1e8e3e;color:#fff;border-color:#1e8e3e}button.no{background:#fff;color:#b3261e;border-color:#b3261e}
+#av{display:none;background:#e6f4ea;border:1px solid #1e8e3e;padding:8px;border-radius:8px;margin-bottom:8px;font-weight:bold}
+#vacio{color:#667;padding:20px 0;text-align:center}label{font-size:13px}
+</style></head><body>
+<h3>Pendientes de la página</h3>
+<label><input type="checkbox" id="auto" checked> Llevarme automáticamente al nuevo</label>
+<p class="hint">Se revisa solo cada 15 segundos. <span id="hora"></span></p>
+<div id="av"></div><div id="lista">Cargando…</div>
+<script>
+var vistos=null;
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function clave(p){return p.fila+'|'+p.marca}
+function bip(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},350)}catch(e){}}
+function pintar(L){
+ document.getElementById('hora').textContent='Última revisión: '+new Date().toLocaleTimeString();
+ var nuevos=[];if(vistos)L.forEach(function(p){if(!vistos[clave(p)])nuevos.push(p)});
+ vistos={};L.forEach(function(p){vistos[clave(p)]=1});
+ if(!L.length){document.getElementById('lista').innerHTML='<div id="vacio">No hay nada pendiente ✓</div>';return}
+ document.getElementById('lista').innerHTML=L.map(function(p){var n=nuevos.some(function(x){return clave(x)===clave(p)});
+  return '<div class="it '+(p.tipo==='km'?'km':'reg')+(n?' nuevo':'')+'"><div class="t">'+esc(p.placa||'(sin placa)')+' · '+(p.tipo==='km'?esc(p.km)+' km':'Registro nuevo')+'</div>'+
+  '<div class="s">'+esc(p.vehiculo)+(p.fecha?' · enviado el '+esc(p.fecha):'')+' · fila '+p.fila+'</div>'+
+  '<button onclick="ir('+p.fila+')">Ir</button><button class="ok" onclick="resp('+p.fila+',true)">Aceptar</button>'+(p.tipo==='km'?'<button class="no" onclick="resp('+p.fila+',false)">Descartar</button>':'')+'</div>'}).join('');
+ if(nuevos.length){var p=nuevos[0];bip();var av=document.getElementById('av');av.style.display='block';
+  av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro');
+  if(document.getElementById('auto').checked)ir(p.fila)}
+}
+function cargar(){google.script.run.withSuccessHandler(pintar).withFailureHandler(function(e){document.getElementById('hora').textContent='Error al revisar: '+e.message}).pendientesWeb()}
+function ir(f){google.script.run.irAFila(f)}
+function resp(f,a){google.script.run.withSuccessHandler(function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cargar()}).aceptarPendiente(f,a)}
+cargar();setInterval(cargar,15000);
+</script></body></html>`;
 
 /* ---------- Limpieza de la columna M (se había usado para las fechas; ahora van en K) ---------- */
 function mioM_(t) { return /^(entre )?\d{2}\/\d{2}\/\d{4}( y \d{2}\/\d{2}\/\d{4})?$/.test(String(t).trim()); }
@@ -806,7 +910,7 @@ function registrarKm_(d) {
     if (!filaPendKm_(bl)) { rg.clearContent(); }
     rg.setBackground('#fff2cc'); bl.sh.getRange(fila, COL_WEB).setValue(marca);
     _COLA = null; cache.remove('p_' + placa);
-    avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + '\nKilometraje informado: ' + miles_(km) + ' km' + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.');
+    avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + '\nKilometraje informado: ' + miles_(km) + ' km' + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa));
     return { ok: true, celular: celRes };
   } finally { lock.releaseLock(); }
 }

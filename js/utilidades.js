@@ -116,7 +116,7 @@ const CATFOLDER={ac:'aceites-carro',am:'aceites-moto',vh:'valvulinas-hidraulicos
 function rutaDe(v,p){if(v==='productos'&&p.cat&&CATFOLDER[p.cat])return'/productos/'+CATFOLDER[p.cat]+'/';return FOLDER[v]||'/'}
 // Vista que corresponde a la dirección actual: primero la carpeta; si no, un #vista viejo (enlaces o QR antiguos)
 function vistaDeRuta(){let pa='/',h='';try{pa=location.pathname;h=(location.hash||'').slice(1)}catch(e){}
- const m=pa.match(/\/productos\/([^\/]+)\/?$/);if(m){const c=Object.keys(CATFOLDER).find(k=>CATFOLDER[k]===m[1]);if(c)return{v:'productos',p:{cat:c}}}
+ const m=pa.match(/\/productos\/([^\/]+)\/?$/);if(m){const c=Object.keys(CATFOLDER).find(k=>CATFOLDER[k]===m[1]);if(c){let q='';try{q=new URLSearchParams(location.search).get('q')||''}catch(e){}return{v:'productos',p:q?{cat:c,q:q}:{cat:c}}}}
  const s=pa.replace(/\/(index\.html)?$/,'').split('/').pop();
  if(s==='productos'){let q='';try{q=new URLSearchParams(location.search).get('q')||''}catch(e){}return{v:s,p:q?{q:q}:{}}}   // /productos/?q=… viene del buscador de las páginas de producto
  if(s&&FOLDER[s])return{v:s,p:{}};

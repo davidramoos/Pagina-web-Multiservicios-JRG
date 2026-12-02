@@ -30,8 +30,34 @@ function codigo(p,id){if(!p)return'';const R=REFV[S.marca+'|'+S.modelo],rec=((R&
   if(/^[A-Z]{1,4}$/.test(w)&&/^\d{2,}[A-Z0-9]*$/.test(t[i+1]||''))return(w+t[i+1]).replace(/[^A-Z0-9]/g,'');
   if(/\d/.test(w)&&!/[.:]/.test(w)&&/^[A-Z]{0,6}-?\d{2,}[A-Z0-9-]*$/.test(w))return w.replace(/[^A-Z0-9]/g,'')}
  return''}
-const limpiaAceite=(n,pres)=>{const t=String(n).replace(/\b(CUARTO|CUARTOS|GALON|GALONES|GLN|CTO|PRESENTACION)\b/gi,' ').replace(/\b1\/4\b/g,' ').replace(/\s+/g,' ').trim();
- return t+(pres==='granel'?(/GRANEL/i.test(t)?'':' GRANEL'):' SELLADO')};
+/* ---------- referencias completas del filtro para la hoja, como las escribe el taller (orden del dueño 2-dic-2026) ----------
+   Ej. Aveo: aire «AIP-679 - FT AVEO - 96536696», aceite «DO4120 - HCX-3387 - OLP-010 ROSCA M18X1,5».
+   Primero el filtro que se puso; luego los nuestros que son la MISMA pieza (mismo grupo en EQ_DATA de js/equivalencias.js)
+   y los otros que el cotizador ofrece para ese modelo; al final la rosca (sale del nombre del producto: «R:M18X1.5», «ROSCA M20x1.5»). */
+const MARCA_INI=/^(PREMIUM|FRANIG|PARTMO|ELEMFIL|FILTRAIRE|SAKURA|FLEETGUARD|OEM)\s+/;
+function refDe(p,id){if(!p)return'';const n=String(p.n).toUpperCase().replace(MARCA_INI,'').replace(/\s+/g,' ').trim();
+ if(p.b==='Filtraire'||/(^|\s)FT(\s|-|$)/.test(n)){const m=n.match(/\bFT[\s-]*(\d{3,})\b/)||n.match(/\b(\d{3,})[\s-]*FT\b/);if(m)return'FT-'+m[1];const w=n.match(/\bFT\s+([A-Z]{3,})/);if(w)return'FT '+w[1]}
+ const t=n.split(' ');
+ for(let i=0;i<t.length;i++){const w=t[i].replace(/^-+|-+$/g,'');if(!w||MARCAS_F.test(w)||MARCAS_V().has((t[i-1]||'').replace(/-+$/,'')))continue;   // «MAZDA BT-50» es el modelo, no la referencia
+  if(/^[A-Z]{1,4}$/.test(w)&&/^\d{2,}[A-Z0-9]*$/.test((t[i+1]||'').replace(/-+$/,'')))return w+'-'+t[i+1].replace(/-+$/,'');   // «HCX 3387» → HCX-3387
+  if(/\d/.test(w)&&!/[.:\/]/.test(w)&&/^[A-Z]{0,6}-?[A-Z]?\d{2,}[A-Z0-9-]*$/.test(w))return w}
+ return''}
+let _mv=null;const MARCAS_V=()=>_mv||(_mv=new Set(Object.keys(VEH).map(k=>k.toUpperCase().split(' ')[0])));
+const normRef=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+function roscaDe(l){for(const p of l){const m=String(p&&p.n||'').toUpperCase().match(/(?:R:\s*|ROSCA\s+)(M\s*\d+\s*X\s*\d+(?:[.,]\d+)?|\d+\s*-?\s*\d+\/\d+\s*(?:X\s*\d+)?|\d+\/\d+\s*X\s*\d+|\d+)(?=\s|"|\\|$)/);
+  if(m)return'ROSCA '+m[1].replace(/\s+/g,'').replace(/(M\d+X\d+)\.(\d+)/,'$1,$2')}return''}
+function celdaFiltro(f,id){if(!f||!f.on)return'';const p=f.ops.find(o=>String(o.id)===String(f.sel));
+ if(!p)return'';const hubs=(window.EQ&&EQ.filas&&EQ.filas[p.id])||[],mismo=o=>{const h=(window.EQ&&EQ.filas&&EQ.filas[o.id])||[];return h.some(x=>hubs.includes(x))};
+ const refs=[],vistos=new Set(),add=r=>{const k=normRef(r);if(!r||k.length<3||vistos.has(k))return;vistos.add(k);refs.push(r)};
+ add(refDe(p,id)||nomAceite(p.n).replace(/^(FILTRO\s+)?(DE\s+)?(AIRE|ACEITE|COMBUSTIBLE|GASOLINA)\s+/,'').slice(0,30));
+ f.ops.filter(o=>o!==p&&mismo(o)).forEach(o=>add(refDe(o,id)));          // la misma pieza en otra marca que sí tenemos
+ if(window.EQ&&hubs.length){const m=EQ.porMarca(hubs);['Elemfil','Franig','Premium','Partmo','Filtraire'].forEach(b=>{const c=m[b]&&[...m[b].values()][0];if(c&&refs.length<3)add(String(c).toUpperCase())})}
+ f.ops.filter(o=>o!==p&&!mismo(o)&&(o._rec||o._mm)).forEach(o=>{if(refs.length<4)add(refDe(o,id))});   // las otras que le sirven a este modelo (las que ya usó el taller van primero en f.ops)
+ const r=id==='fi'?roscaDe([p].concat(f.ops.filter(mismo))):'';
+ return(f.n>1?f.n+' x ':'')+refs.slice(0,4).join(' - ')+(r?' '+r:'')}
+/* ---------- aceite: una sola fila por aceite (cuarto y galón juntos, como en el cotizador) ---------- */
+const nomAceite=n=>String(n).toUpperCase().replace(/\b(CUARTOS?|GALON(ES)?|GLN|CTO|PRESENTACION|SELLADO|GRANEL)\b/g,' ').replace(/(^|\s)1\/4(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+const limpiaAceite=(n,pres)=>nomAceite(n)+(pres==='granel'?' GRANEL':' SELLADO');
 /* ---------- precio del cambio (igual que el cotizador: aceite + filtros) ---------- */
 function calc(){let aceite=0;try{if(S.oil)aceite=JRGOil.costoAceite(S.oil,S.cant,'mix').costo}catch(e){console.warn(e)}
  let fil=0;Object.keys(S.f||{}).forEach(id=>{const f=S.f[id];if(!f||!f.on)return;const p=f.ops.find(o=>String(o.id)===String(f.sel));fil+=(f.n||1)*(p?p.p:f.ref||0)});
@@ -72,7 +98,14 @@ CHK.veh=()=>{if(!S.marca)return'Elige la marca de tu vehículo.';if(!S.modelo)re
 HTML.hizo=()=>`<h2 class="gt">¿Qué hicimos hoy?</h2><div class="gbig"><button type="button" class="ropt${S.hizo==='aceite'?' sel':''}" data-h="aceite"><b>Cambio de aceite</b><span>Con el aceite y los filtros del taller.</span></button><button type="button" class="ropt${S.hizo==='mano'?' sel':''}" data-h="mano"><b>Solo mano de obra</b><span>Traje mi propio aceite o repuestos. Queda anotado y no cuenta como cambio.</span></button></div>`;
 ON.hizo=()=>{$$('#gs [data-h]').forEach(b=>b.onclick=()=>{S.hizo=b.dataset.h;$$('#gs [data-h]').forEach(x=>x.classList.toggle('sel',x===b))})};
 /* --- primera vez: aceite (sellado o a granel; marca y viscosidad de una lista, sin escribir el nombre) --- */
-const pool=()=>QOILS.filter(o=>(o.c==='am')===isMoto(S.marca)&&(S.pres==='granel'?/GRANEL/i.test(o.n):!/GRANEL/i.test(o.n)));
+/* A granel (orden del dueño 2-dic-2026): NO se listan los «ACEITE GRANEL …» del inventario; se muestra la misma lista y el aceite
+   elegido queda con «GRANEL» al final (ej. «MOBIL SUPER 20W50 GRANEL»). El precio es el estimado de ese aceite; el taller confirma el valor. */
+let _pool=null,_poolK='';
+const pool=()=>{const k=isMoto(S.marca)?'m':'c';if(_pool&&_poolK===k)return _pool;const fam=new Map();
+ QOILS.filter(o=>(o.c==='am')===isMoto(S.marca)&&!/GRANEL/i.test(o.n)).forEach(o=>{const key=JRGOil.famKey(o),g=fam.get(key);
+  if(!g)fam.set(key,{id:o.id,o:o,b:o.b,x:o.x,n:nomAceite(o.n),c:null,g:null});const e=fam.get(key);if(o.Lq<2){if(!e.c){e.c=o;e.id=o.id;e.o=o}}else if(!e.g)e.g=o});
+ _poolK=k;return(_pool=[...fam.values()])};
+const precioFam=e=>[e.c&&'cuarto '+money(e.c.p),e.g&&'galón '+money(e.g.p)].filter(Boolean).join(' · ');   // el número grande de la derecha es el precio del cuarto (o del galón si no hay cuarto)
 HTML.aceite=()=>`<h2 class="gt">¿Qué aceite le pusimos?</h2><label style="margin-top:6px">¿Sellado o a granel?</label><div class="chips" id="g_pres"><button type="button" class="chip${S.pres==='sellado'?' on':''}" data-p="sellado">Sellado (cuarto o galón cerrado)</button><button type="button" class="chip${S.pres==='granel'?' on':''}" data-p="granel">A granel</button></div>
 <div class="two"><div><label for="g_ob">Marca del aceite</label><select id="g_ob"></select></div><div><label for="g_ov">Viscosidad</label><select id="g_ov"></select></div></div><p class="hint" id="g_oc"></p><div class="oils" id="g_oils"></div>`;
 function pintaAceites(){const pl=pool(),ob=$('#g_ob'),ov=$('#g_ov'),cb=ob.value,cv=ov.value;
@@ -81,9 +114,10 @@ function pintaAceites(){const pl=pool(),ob=$('#g_ob'),ov=$('#g_ov'),cb=ob.value,
  ov.innerHTML='<option value="">Toda viscosidad</option>'+vs.map(v=>`<option>${esc(v)}</option>`).join('');if(bs.includes(cb))ob.value=cb;if(vs.includes(cv))ov.value=cv;lista()}
 function lista(){const b=$('#g_ob').value,v=$('#g_ov').value,l=pool().filter(o=>(!b||o.b===b)&&(!v||o.x===v));
  $('#g_oc').textContent=l.length?l.length+(l.length===1?' aceite':' aceites')+(b?' de '+b:'')+(v?' '+v:'')+'. Toca el que usamos:':'No hay aceites con esa combinación. Cambia la marca o la viscosidad.';
- $('#g_oils').innerHTML=l.map(o=>`<button type="button" class="oil${S.oil&&S.oil.id===o.id?' sel':''}" data-id="${o.id}"><span>${esc(o.n)}<small>${esc(o.x||'')}</small></span><b>${money(o.p)}</b></button>`).join('')}
+ const gr=S.pres==='granel',sel=S.oil&&JRGOil.famKey(S.oil);
+ $('#g_oils').innerHTML=(gr?'<p class="hint" style="margin:0 0 8px">A granel: toca el aceite que le pusimos y queda anotado como «… GRANEL». El valor a granel puede variar un poco; el taller confirma el valor final.</p>':'')+l.map(o=>`<button type="button" class="oil${sel&&sel===JRGOil.famKey(o.o)?' sel':''}" data-id="${o.id}"><span>${esc(o.n+(gr?' GRANEL':''))}<small>${esc([o.x,precioFam(o)].filter(Boolean).join(' · '))}</small></span><b>${money((o.c||o.g).p)}</b></button>`).join('')}
 ON.aceite=()=>{pintaAceites();$('#g_ob').onchange=lista;$('#g_ov').onchange=lista;
- $('#g_pres').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;S.pres=b.dataset.p;S.oil=null;$$('#g_pres .chip').forEach(x=>x.classList.toggle('on',x===b));pintaAceites()};
+ $('#g_pres').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;S.pres=b.dataset.p;$$('#g_pres .chip').forEach(x=>x.classList.toggle('on',x===b));lista()};   // el aceite elegido se conserva: solo cambia «SELLADO» / «GRANEL»
  $('#g_oils').onclick=e=>{const b=e.target.closest('.oil');if(!b)return;S.oil=P[b.dataset.id];$$('#g_oils .oil').forEach(x=>x.classList.toggle('sel',x===b))}};
 CHK.aceite=()=>{if(!S.oil)return'Toca en la lista el aceite que usamos.'};
 /* --- primera vez: cantidad y filtros (los del cotizador) --- */
@@ -113,11 +147,11 @@ CHK.datos=()=>{S.km=String(num($('#g_km').value)||'');S.cel=$('#g_cel').value.re
  if(S.correo&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.correo))return'Revisa el correo: debe verse como nombre@gmail.com (o déjalo vacío).';
  if(!S.fecha||S.fecha>hoy())return MSG.fecha;if(!S.acepta)return MSG.acepta};
 /* --- primera vez: resumen y envío --- */
-HTML.resumen=()=>{const t=calc(),F=Object.keys(S.f||{}).filter(id=>S.f[id].on).map(id=>{const f=S.f[id],p=f.ops.find(o=>String(o.id)===String(f.sel));return(f.n>1?f.n+' × ':'')+FNOM[id].toLowerCase()+(p&&codigo(p,id)?' ('+codigo(p,id)+')':'')}),L=[['Placa',S.placa],['Vehículo',nombreVeh()+' · '+cls2tipo(isMoto(S.marca)?'moto':S.clase)]];
- if(S.hizo==='mano')L.push(['Servicio','Solo mano de obra'+(S.vmano?' · '+money(S.vmano):'')]);else L.push(['Aceite',limpiaAceite(S.oil.n,S.pres)],['Cantidad',frac(S.cant)+' cuartos'],['Filtros',F.join(', ')||'ninguno'],['Valor estimado',money(t.total)]);
+HTML.resumen=()=>{const t=calc(),F=Object.keys(S.f||{}).filter(id=>S.f[id].on).map(id=>{const f=S.f[id],p=f.ops.find(o=>String(o.id)===String(f.sel));const c=celdaFiltro(Object.assign({},f,{n:1}),id);return(f.n>1?f.n+' × ':'')+FNOM[id].toLowerCase()+(c?': '+c:'')}),L=[['Placa',S.placa],['Vehículo',nombreVeh()+' · '+cls2tipo(isMoto(S.marca)?'moto':S.clase)]];
+ if(S.hizo==='mano')L.push(['Servicio','Solo mano de obra'+(S.vmano?' · '+money(S.vmano):'')]);else L.push(['Aceite',limpiaAceite(S.oil.n,S.pres)],['Cantidad',frac(S.cant)+' cuartos'],['Filtros',F.join(" · ")||'ninguno'],['Valor estimado',money(t.total)]);
  L.push(['Kilometraje',miles(S.km)+' km'],['Fecha',S.fecha.split('-').reverse().join('/')],['Celular',S.cel]);if(S.nombre)L.push(['Nombre',S.nombre]);if(S.correo)L.push(['Correo',S.correo]);
  return`<h2 class="gt">Revisa y registra</h2><dl class="gsum">${L.map(x=>`<dt>${x[0]}</dt><dd>${esc(String(x[1]))}</dd>`).join('')}</dl><p class="hint">Si algo está mal, toca «Atrás». Quedará anotado en la hoja de control del taller.</p>`};
-async function enviarPrimera(){const t=calc(),mano=S.hizo==='mano',cod=id=>{const f=(S.f||{})[id];if(!f||!f.on)return'';const p=f.ops.find(o=>String(o.id)===String(f.sel)),c=codigo(p,id);return c?(f.n>1?f.n+' x ':'')+c:''};
+async function enviarPrimera(){const t=calc(),mano=S.hizo==='mano',cod=id=>celdaFiltro((S.f||{})[id],id);
  const pay={placa:S.placa,tipo:cls2tipo(isMoto(S.marca)?'moto':S.clase),clase:isMoto(S.marca)?'moto':S.clase,marca:S.marca,modelo:S.modelo,nombre:S.nombre,celular:S.cel,km:S.km,valor:String(mano?(S.vmano||''):(t.total||'')),aceite:mano?'MANO DE OBRA':limpiaAceite(S.oil.n,S.pres),cantidad:mano?'':String(S.cant),pres:mano?'':S.pres,mano:mano,fa:mano?'':cod('fa'),fi:mano?'':cod('fi'),fc:mano?'':[cod('fc'),cod('ft')].filter(Boolean).join(' + '),fecha:S.fecha,correo:S.correo,recordar:!!S.correo,acepta:true,web:S.web||''};
  return{pay,r:await JRG.registrar(pay)}}
 async function terminarPrimera(){const b=$('#gnext');b.disabled=true;b.textContent='Guardando…';const{pay,r}=await enviarPrimera();boton();
@@ -163,5 +197,6 @@ $('#gnext').onclick=async()=>{err('');
  if(S.p==='resumen')return terminarPrimera();
  const l=pasos();S.p=l[l.indexOf(S.p)+1];pintar();try{$('#gw').scrollIntoView({block:'start'})}catch(x){}};
 $('#gback').onclick=()=>{err('');const l=pasos(),i=l.indexOf(S.p);if(i<=0)return inicio();S.p=l[i-1];if(S.p==='ckm')S.pedirCel=false;pintar()};
+window.JRGRegistro={celdaFiltro,refDe,roscaDe,nomAceite};   // también para revisar desde la consola
 inicio();
 })();

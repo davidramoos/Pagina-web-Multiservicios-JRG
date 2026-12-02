@@ -372,6 +372,9 @@ sub write_page {
   print "escrito: $p{folder}/index.html\n";
 }
 
+# ?q= y ?marca= de la dirección (p. ej. «Agregar al pedido en la tienda» desde una página de producto) se pasan a la vista al cargar
+my $QS = q{(function(){var s=(history.state&&history.state.p)||{},u=new URLSearchParams(location.search),o={};['q','marca'].forEach(function(k){var v=u.get(k)||s[k];if(v)o[k]=v});return o})()};   # js/inicio.js ya pudo quitar el ?q de la dirección: se lee también de history.state
+
 for my $m (@main) {
   my $seo = $m->{h2} ? seo_block($m->{h2},$m->{p1},$m->{p2},$m->{faq}) : '';
   if ($m->{faqidx}) {   # contacto: las preguntas frecuentes ya están visibles en la vista (div#faq de index.html); solo se agrega el JSON-LD
@@ -383,7 +386,7 @@ for my $m (@main) {
   write_page(
     folder=>$m->{folder}, noindex=>$m->{noindex},
     title=>$m->{title}, meta=>$m->{meta},
-    boot_js=>qq{go('$m->{view}',{},'replace');document.title='$m->{title}';},
+    boot_js=>qq{go('$m->{view}',$QS,'replace');document.title='$m->{title}';},
     anchor_old=>$m->{anchor}, anchor_new=>($m->{anchor}.$seo),
   );
 }
@@ -396,7 +399,7 @@ for my $c (@cats) {
   write_page(
     folder=>"productos/$c->{slug}",
     title=>$c->{title}, meta=>$c->{meta},
-    boot_js=>qq{go('productos',{cat:'$c->{cat}'},'replace');document.title='$c->{title}';},
+    boot_js=>qq{go('productos',Object.assign($QS,{cat:'$c->{cat}'}),'replace');document.title='$c->{title}';},
     anchor_old=>$anchor_productos, anchor_new=>$anchor_new,
   );
 }

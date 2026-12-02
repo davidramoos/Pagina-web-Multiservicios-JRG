@@ -89,7 +89,7 @@ sub eq_tabla {
     $m{$b}{$n} = $c if !exists $m{$b}{$n} || length($c) < length($m{$b}{$n}) } } }
   my %en = map { $_ => 1 } @EQ_ORDEN;
   my @ord = ((grep { $m{$_} } @EQ_ORDEN), (sort grep { !$en{$_} } keys %m));
-  map { my $b = $_; [ $b, [ sort { length($a) <=> length($b) || $a cmp $b } values %{ $m{$b} } ] ] } @ord }
+  map { my $mk = $_; [ $mk, [ sort { length($a) <=> length($b) || $a cmp $b } values %{ $m{$mk} } ] ] } @ord }   # $mk (no $b): $b es la variable del sort
 
 # ---------- Imágenes que solo estaban en js/imagenes.js (base64) -> archivos en img/tienda/ ----------
 my %TIENDA;   # nombre en IMGS -> ruta /img/tienda/archivo

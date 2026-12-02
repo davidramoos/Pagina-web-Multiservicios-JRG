@@ -8,6 +8,7 @@
  *                 va en el hueco libre de su propio bloque. Si deja correo, va en la fila «CORREO …» justo debajo del celular.
  *                 Solo mano de obra = se anota («MANO DE OBRA») y no cuenta como cambio. El cambio 6.º (carros y taxis) o 7.º (camionetas y camiones) paga el 50 %.
  *  - km        -> «Ya he cambiado aquí»: queda «PENDIENTE KM …» en la columna L del bloque; al escribir SÍ se agrega solo a la columna J. Si falta el celular, se registra.
+ *  - Filtros (versión 18, 2-dic-2026): la página manda las referencias completas del filtro (la puesta + equivalentes + rosca, ej. «HCX-3387 - DO4120 - A-111 ROSCA M18X1,5»); C/D/E admiten hasta 100/100/140 caracteres.
  *  - Pendientes (versión 16): menú JRG > «Ver pendientes de la página» abre un panel que avisa (con sonido) y te lleva solo a la fila del kilometraje o registro nuevo,
  *                 con botones Ir / Aceptar / Descartar. Al abrir el Excel se abre solo si hay pendientes. El correo de aviso trae enlace directo a la fila.
  *  - correo    -> un cliente ya registrado agrega su correo desde la tarjeta (se verifica con su celular); queda también en CONTROL 2026.
@@ -302,7 +303,7 @@ function registrar_(d) {
     const fsh = Utilities.parseDate(iso + ' 12:00', SpreadsheetApp.openById(SHEET_ID).getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');   // la fecha tal cual la escribió el cliente, sin correrse un día por la zona horaria de la hoja
     const mano = !!d.mano || /^MANO DE OBRA/i.test(String(d.aceite || ''));
     const r = escribirControl_({ placa: placa, tipo: safe_(d.tipo, 20), clase: String(d.clase || '').toLowerCase(), marca: safe_(d.marca, 40), modelo: safe_(d.modelo, 40), nombre: safe_(d.nombre, 80), cel: cel, correo: quiere ? mail : '',
-      aceite: mano ? 'MANO DE OBRA' : safe_(d.aceite, 60), fa: safe_(d.fa, 40), fi: safe_(d.fi, 40), fc: safe_(d.fc, 60), cant: mano ? '' : cant, f: fsh, iso: iso, km: kmN, valor: valor, mano: mano });
+      aceite: mano ? 'MANO DE OBRA' : safe_(d.aceite, 60), fa: safe_(d.fa, 100), fi: safe_(d.fi, 100), fc: safe_(d.fc, 140), cant: mano ? '' : cant, f: fsh, iso: iso, km: kmN, valor: valor, mano: mano });
     if (r.estado === 'duplicado') return { ok: true, duplicado: true };
     if (r.estado !== 'ok') return { ok: false, error: 'error' };
     CacheService.getScriptCache().remove('p_' + placa);

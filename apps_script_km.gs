@@ -852,7 +852,7 @@ function pintar(L){
  document.getElementById('hora').textContent='Última revisión: '+new Date().toLocaleTimeString();
  var nuevos=[];if(vistos)L.forEach(function(p){if(!vistos[clave(p)])nuevos.push(p)});
  vistos={};L.forEach(function(p){vistos[clave(p)]=1});
- if(!L.length){document.getElementById('lista').innerHTML='<div id="vacio">No hay nada pendiente ✓</div>';return}
+ if(!L.length){document.getElementById('av').style.display='none';document.getElementById('lista').innerHTML='<div id="vacio">No hay nada pendiente ✓</div>';return}
  document.getElementById('lista').innerHTML=L.map(function(p){var n=nuevos.some(function(x){return clave(x)===clave(p)});
   return '<div class="it '+(p.tipo==='km'?'km':'reg')+(n?' nuevo':'')+'"><div class="t">'+esc(p.placa||'(sin placa)')+' · '+(p.tipo==='km'?esc(p.km)+' km':'Registro nuevo')+'</div>'+
   '<div class="s">'+esc(p.vehiculo)+(p.fecha?' · enviado el '+esc(p.fecha):'')+' · fila '+p.fila+'</div>'+

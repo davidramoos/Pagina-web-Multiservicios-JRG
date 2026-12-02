@@ -1,0 +1,15 @@
+# Multiservicios JRG — archivos PRIVADOS que están en la carpeta pero no se deben ver en la página.
+# Quien intente abrirlos recibe «página no encontrada» (404).
+ErrorDocument 404 /404.html
+
+# Herramientas y notas internas (panel de inventario, generador de QR, código del Apps Script, documentación)
+RedirectMatch 404 (?i)^/(admin\.html|generador-qr\.html|apps_script_km\.gs|CLAUDE\.md|README\.md|\.gitignore|\.htaccess)$
+# Cualquier .zip, .gs, .md, .csv o .pl (respaldos, listas, scripts)
+RedirectMatch 404 (?i)\.(zip|gs|md|csv|pl|tmp)$
+# Carpetas internas
+RedirectMatch 404 (?i)^/(nuevoo|tools|_respaldo|\.git|\.vscode)(/|$)
+
+# Respaldo por si el servidor no usa RedirectMatch: negar el acceso
+<FilesMatch "(?i)^(admin\.html|generador-qr\.html|apps_script_km\.gs|CLAUDE\.md|README\.md|\.gitignore)$|\.(zip|gs|md|csv|pl|tmp)$">
+  Require all denied
+</FilesMatch>

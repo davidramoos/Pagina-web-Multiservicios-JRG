@@ -13,3 +13,29 @@ RedirectMatch 404 (?i)^/(nuevoo|tools|_respaldo|\.git|\.vscode)(/|$)
 <FilesMatch "(?i)^(admin\.html|generador-qr\.html|apps_script_km\.gs|CLAUDE\.md|README\.md|\.gitignore)$|\.(zip|gs|md|csv|pl|tmp)$">
   Require all denied
 </FilesMatch>
+
+# Velocidad (2-dic-2026): comprimir texto y guardar en el navegador lo que casi no cambia.
+# Los js/css se guardan 1 día (llevan ?v=AAAAMMDD; si se sube el número se descargan de nuevo al instante).
+# Inventario, fotos (vehiculos.js) y precios se revisan SIEMPRE (no-cache), porque admin.html los cambia sin subir el ?v=.
+# El HTML no se guarda (siempre se pide la versión nueva). Las fotos se guardan 7 días.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/xml application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 day"
+  ExpiresByType application/javascript "access plus 1 day"
+  ExpiresByType text/javascript "access plus 1 day"
+  ExpiresByType image/webp "access plus 7 days"
+  ExpiresByType image/jpeg "access plus 7 days"
+  ExpiresByType image/png "access plus 7 days"
+  ExpiresByType image/svg+xml "access plus 7 days"
+  ExpiresByType image/x-icon "access plus 30 days"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/xml "access plus 1 hour"
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "^(inventario|vehiculos|precios-servicios)\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

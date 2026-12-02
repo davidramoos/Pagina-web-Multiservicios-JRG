@@ -31,7 +31,7 @@ function codigo(p,id){if(!p)return'';const R=REFV[S.marca+'|'+S.modelo],rec=((R&
   if(/\d/.test(w)&&!/[.:]/.test(w)&&/^[A-Z]{0,6}-?\d{2,}[A-Z0-9-]*$/.test(w))return w.replace(/[^A-Z0-9]/g,'')}
  return''}
 /* ---------- referencias completas del filtro para la hoja, como las escribe el taller (orden del dueño 2-dic-2026) ----------
-   Ej. Aveo: aire «AIP-679 - FT AVEO - 96536696», aceite «DO4120 - HCX-3387 - OLP-010 ROSCA M18X1,5».
+   Ej. Aveo: aire «AIP-679 - FT AVEO», aceite «HCX-3387 - DO4120 - A-111 ROSCA M18X1,5».
    Primero el filtro que se puso; luego los nuestros que son la MISMA pieza (mismo grupo en EQ_DATA de js/equivalencias.js)
    y los otros que el cotizador ofrece para ese modelo; al final la rosca (sale del nombre del producto: «R:M18X1.5», «ROSCA M20x1.5»). */
 const MARCA_INI=/^(PREMIUM|FRANIG|PARTMO|ELEMFIL|FILTRAIRE|SAKURA|FLEETGUARD|OEM)\s+/;

@@ -375,7 +375,7 @@ const INV=[
 ["fa","Aire motor","Premium","8-94465656-0 -AIP- 533- AIRE CHEVROLET RODEO",30000,1,"","",0,"Chevrolet",0],
 ["fa","Aire motor","OEM","95627136 AIRE CHEVROLET SPARK - MATIZ",22000,1,"","",0,"Chevrolet",0],
 ["fa","Aire acondicionado","OEM","96435888 CHEVROLET AVEO FAMILY",25000,1,"","",0,"Chevrolet",0],
-["fa","Aire motor","OEM","96536696 AVEO",18000,1,"","",0,"",0],
+
 ["fa","Aire acondicionado","OEM","96554421 CHEVROLET OPTRA",25000,1,"","",0,"Chevrolet",0],
 ["fa","Aire acondicionado","OEM","97133-2H001 KIA PICANTO ION",25000,1,"","",0,"Kia",0],
 ["fa","Aire motor","OEM","97402 DIAHATSU",40000,1,"","",0,"",0],
@@ -833,7 +833,7 @@ const INV=[
 ["fa","Aire motor","OEM","8970353030 CHEVROLET",30000,1,"","",0,"Chevrolet",0],
 ["fa","Aire motor","Premium","897178609-0 -AIP- 682 CHEVROLET DIMAX",28000,1,"","",0,"Chevrolet",0],
 ["fa","Aire motor","OEM","898140266 DIMAX 2014",28000,1,"","",0,"",0],
-["fa","Aire motor","OEM","96536696 CHEVROLET",18000,1,"","",0,"Chevrolet",0],
+
 ["fa","Aire motor","OEM","96827723 SPARK GT",20000,1,"","",0,"",0],
 ["fa","Aire motor","Premium","PREMIUM AIP-1022 CHANGAN MINI",25000,1,"","",0,"Changan",0],
 ["fa","Aire motor","Premium","PREMIUM AIP-1072 SUZUKI BALENO",40000,1,"","",0,"Suzuki",0],

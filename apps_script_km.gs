@@ -46,7 +46,7 @@ const CORREO_AVISOS = '';                // correo(s) donde llegan los avisos de
 function correoAviso_() { return String(CORREO_AVISOS || '').trim() || Session.getEffectiveUser().getEmail(); }
 const AVISO_MODO = 'correo';              // cómo te avisa la página de un registro, kilometraje o cita nueva: 'hoja' = solo un mensaje en la pestaña «AVISOS DE LA PÁGINA»; 'correo' = solo correo; 'ambos' = los dos
 const HOJA_MENSAJES = 'AVISOS DE LA PÁGINA';
-function avisarDueno_(asunto, cuerpo) {
+function avisarDueno_(asunto, cuerpo, botones) {   // botones = HTML opcional (ACEPTAR / RECHAZAR) que va debajo del texto
   const m = String(AVISO_MODO || 'ambos').toLowerCase();
   if (m === 'hoja' || m === 'ambos') {
     try {
@@ -55,7 +55,7 @@ function avisarDueno_(asunto, cuerpo) {
       sh.insertRowAfter(1); sh.getRange(2, 1, 1, 4).setValues([[new Date(), asunto, cuerpo, '']]).setWrap(true).setVerticalAlignment('top'); sh.getRange(2, 1).setNumberFormat('dd/mm/yyyy HH:mm');
     } catch (err) { console.error(err); }
   }
-  if (m === 'correo' || m === 'ambos') { try { MailApp.sendEmail(correoAviso_(), asunto, cuerpo); } catch (err) { console.error(err); } }
+  if (m === 'correo' || m === 'ambos') { try { MailApp.sendEmail(correoAviso_(), asunto, cuerpo, botones ? { htmlBody: '<div style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">' + escH_(cuerpo).replace(/(https:\/\/\S+)/g, '<a href="$1">$1</a>') + '</div>' + botones } : {}); } catch (err) { console.error(err); } }
 }
 function miles_(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
@@ -67,6 +67,7 @@ function doGet(e) {
     const p = (e && e.parameter) || {};
     if (p.action === 'buscar') return json_(buscar_(p.placa, p.celular));
     if (p.action === 'baja') return pagina_(baja_(p.t));
+    if (p.action === 'resp') return paginaResp_(p);                    // botones ACEPTAR / RECHAZAR del correo de aviso
     if (p.action === 'kmpend') return json_(kmPendiente_(p.placa));
     if (p.action === 'citas') return json_(citas_(p.desde, p.hasta));
     if (p.action === 'ping') return json_(ping_());
@@ -305,7 +306,7 @@ function registrar_(d) {
     if (r.estado === 'duplicado') return { ok: true, duplicado: true };
     if (r.estado !== 'ok') return { ok: false, error: 'error' };
     CacheService.getScriptCache().remove('p_' + placa);
-    avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + miles_(kmN) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.' + enlaceFila_(placa));
+    avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + miles_(kmN) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, nuevo: r.nuevo, promo: r.promo };
   } finally { lock.releaseLock(); }
 }
@@ -743,7 +744,7 @@ function confirmarWeb_(e) {
       if (resp !== ui.Button.YES) { rg.setValue(/^PENDIENTE/i.test(viejo) ? viejo : MARCA_WEB); return true; }
       rg.clearContent();
       if (ini >= 0) quitarAmarillo_(sh, 2 + ini);
-      SpreadsheetApp.getActive().toast('Registro confirmado' + (extraerPlaca_(titulo) ? ': ' + extraerPlaca_(titulo) : ''), 'JRG', 5);
+      toast_('Registro confirmado' + (extraerPlaca_(titulo) ? ': ' + extraerPlaca_(titulo) : ''), 5);
       return true;
     }
   } catch (err) { console.error(err); }
@@ -810,16 +811,87 @@ function irAlPendiente() {                                 // menú JRG > Ir al 
   irAFila(p[0].fila);
   ss.toast((p[0].tipo === 'km' ? 'Kilometraje ' + p[0].km + ' km' : 'Registro nuevo') + ' · ' + (p[0].placa || p[0].vehiculo) + (p.length > 1 ? ' (quedan ' + p.length + ')' : ''), 'JRG', 8);
 }
-function aceptarPendiente(fila, aceptar) {                 // botones «Aceptar» / «Descartar» del panel
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_CONTROL), c = sh.getRange(fila, COL_WEB), v = String(c.getDisplayValue()).trim();
-  if (!/^PENDIENTE/i.test(v)) return { ok: false, msg: 'Ya no está pendiente' };
-  if (/^PENDIENTE KM/i.test(v)) { confirmarKm_(sh, fila, v, aceptar ? 'SÍ' : 'NO'); return { ok: true }; }
-  if (!aceptar) return { ok: false, msg: 'Un registro no se descarta desde aquí: revísalo en la fila y bórralo a mano si no va' };
+function toast_(msg, seg) { try { const a = SpreadsheetApp.getActive(); if (a) a.toast(msg, 'JRG', seg || 5); } catch (err) { } }   // en la página web / el correo no hay hoja abierta: no hace nada
+function aceptarPendiente(fila, aceptar) {                 // botones «Aceptar» / «Descartar» / «Rechazar» del panel
+  return responderPendiente_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_CONTROL), fila, aceptar);
+}
+function responderPendiente_(sh, fila, aceptar) {          // lo usan el panel del Excel y los botones del correo
+  const c = sh.getRange(fila, COL_WEB), v = String(c.getDisplayValue()).trim();
+  if (!/^PENDIENTE/i.test(v)) return { ok: false, msg: 'Ya no está pendiente (ya se aceptó o rechazó)' };
+  const placa = placaDeFila_(sh, fila);
+  if (/^PENDIENTE KM/i.test(v)) { confirmarKm_(sh, fila, v, aceptar ? 'SÍ' : 'NO'); CacheService.getScriptCache().remove('p_' + placa); return { ok: true, tipo: 'km', placa: placa }; }
+  if (!aceptar) { rechazarRegistro_(sh, fila); CacheService.getScriptCache().remove('p_' + placa); toast_('Registro rechazado', 5); return { ok: true, tipo: 'registro', placa: placa }; }
   c.clearContent();                                         // registro: igual que borrar «PENDIENTE WEB»
   const A = sh.getRange(2, 1, fila - 1, 1).getDisplayValues();
   for (let i = A.length - 1; i >= 0; i--) { const a = String(A[i][0]).trim(); if (a && !esCel_(a)) { quitarAmarillo_(sh, 2 + i); break; } }
-  SpreadsheetApp.getActive().toast('Registro confirmado', 'JRG', 5);
-  return { ok: true };
+  CacheService.getScriptCache().remove('p_' + placa);
+  toast_('Registro confirmado', 5);
+  return { ok: true, tipo: 'registro', placa: placa };
+}
+function placaDeFila_(sh, fila) {                          // placa del bloque al que pertenece la fila
+  const ini = Math.max(2, fila - 80), A = sh.getRange(ini, 1, fila - ini + 1, 1).getDisplayValues();
+  for (let i = A.length - 1; i >= 0; i--) { const a = String(A[i][0]).trim(); if (a && !esCel_(a)) return extraerPlaca_(a) || ''; }
+  return '';
+}
+function rechazarRegistro_(sh, fila) {                     // borra lo que escribió la página: el cambio (fila amarilla) o, si era placa nueva, su bloque (vehículo + CEL + CORREO)
+  const a = String(sh.getRange(fila, 1).getDisplayValue()).trim();
+  let n = 1;
+  if (a && !esCel_(a)) {                                    // placa nueva: la fila del vehículo y las de CEL/CORREO de abajo
+    const V = sh.getRange(fila + 1, 1, 3, 1).getDisplayValues();
+    for (let i = 0; i < 3; i++) { if (esCel_(String(V[i][0]).trim())) n++; else break; }
+  }
+  const rg = sh.getRange(fila, 1, n, COL_WEB); rg.clearContent(); rg.setBackground(null);
+  sh.getRange(fila, 5).setFontColor(null).setFontWeight(null);
+}
+
+/* ---------- Aceptar o rechazar desde el CORREO (alternativa; lo principal es el Excel) ----------
+   Cada aviso de registro o kilometraje trae dos botones: ACEPTAR y RECHAZAR. El enlace abre una página del script que pide
+   confirmar con otro botón (así los programas que revisan enlaces en el correo no lo aceptan solos). El enlace lleva una firma
+   (HMAC) de la fila, la placa y la marca de la columna L: si la fila ya se atendió en el Excel o se movió, no hace nada. */
+function secreto_() {
+  const pr = PropertiesService.getScriptProperties(); let k = pr.getProperty('CLAVE_CORREO');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); pr.setProperty('CLAVE_CORREO', k); }
+  return k;
+}
+function firma_(fila, placa, marca, a) {
+  const b = Utilities.computeHmacSha256Signature(fila + '|' + placa + '|' + marca + '|' + a, secreto_());
+  return Utilities.base64EncodeWebSafe(b).replace(/=+$/, '').slice(0, 32);
+}
+function filaPend_(placa) {                                // {fila, marca} de la fila PENDIENTE de esa placa (la última), o null
+  const bl = bloque_(placa); if (!bl) return null;
+  let r = null; bl.V.forEach((x, i) => { const l = String(x[COL_WEB - 1]).trim(); if (/^PENDIENTE/i.test(l)) r = { fila: bl.fila0 + i, marca: l }; });
+  return r;
+}
+function botonesCorreo_(placa) {                           // HTML con los botones ACEPTAR / RECHAZAR ('' si no hay fila pendiente o no hay URL)
+  try {
+    const p = filaPend_(placa), url = ScriptApp.getService().getUrl(); if (!p || !url) return '';
+    const u = a => url + '?action=resp&f=' + p.fila + '&p=' + encodeURIComponent(placa) + '&a=' + a + '&t=' + firma_(p.fila, placa, p.marca, a);
+    const b = (txt, col, a) => '<a href="' + u(a) + '" style="display:inline-block;padding:12px 22px;margin:6px 8px 6px 0;border-radius:8px;background:' + col + ';color:#fff;font-weight:bold;text-decoration:none;font-family:Arial,sans-serif">' + txt + '</a>';
+    return '<p style="margin:18px 0 6px;font-family:Arial,sans-serif">También puedes responder desde aquí (lo principal sigue siendo el Excel):</p>' + b('ACEPTAR', '#1e8e3e', 1) + b('RECHAZAR', '#b3261e', 0);
+  } catch (err) { console.error(err); return ''; }
+}
+function paginaResp_(p) {                                  // GET ?action=resp: pide confirmar con un botón (no actúa solo al abrir el enlace)
+  const f = parseInt(p.f, 10), placa = normPlaca_(p.p), a = p.a === '1' ? 1 : 0;
+  const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(HOJA_CONTROL);
+  const marca = f >= 2 ? String(sh.getRange(f, COL_WEB).getDisplayValue()).trim() : '';
+  if (!/^PENDIENTE/i.test(marca) || placaDeFila_(sh, f) !== placa || firma_(f, placa, marca, a) !== String(p.t || ''))
+    return pagina_('Este aviso ya fue atendido o cambió en el Excel (' + escH_(placa) + '). Revísalo en CONTROL 2026.');
+  const km = /^PENDIENTE KM\s+([\d.]+)/i.exec(marca), que = km ? 'el kilometraje ' + km[1] + ' km' : 'el registro';
+  const html = '<!doctype html><html><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial,sans-serif;text-align:center;padding:40px 20px;color:#0A2A66">' +
+    '<h2>' + NOMBRE_NEGOCIO + '</h2><p style="font-size:1.15rem">¿' + (a ? 'Aceptar' : 'Rechazar') + ' ' + que + ' de la placa <b>' + escH_(placa) + '</b>?</p>' +
+    '<button id="b" style="font-size:1.1rem;padding:14px 28px;border:0;border-radius:10px;color:#fff;background:' + (a ? '#1e8e3e' : '#b3261e') + '">Sí, ' + (a ? 'aceptar' : 'rechazar') + '</button><p id="m" style="font-size:1.1rem;margin-top:18px"></p>' +
+    '<script>document.getElementById("b").onclick=function(){var b=this;b.disabled=true;b.textContent="Guardando…";google.script.run.withSuccessHandler(function(r){b.style.display="none";document.getElementById("m").textContent=r.msg}).withFailureHandler(function(e){b.disabled=false;b.textContent="Intentar de nuevo";document.getElementById("m").textContent="No se pudo: "+e.message}).responderCorreo(' + JSON.stringify({ f: f, p: placa, a: a, t: String(p.t) }) + ')}</script></body></html>';
+  return HtmlService.createHtmlOutput(html).setTitle(NOMBRE_NEGOCIO);
+}
+function responderCorreo(d) {                              // botón de la página de confirmación (corre como el dueño del script)
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    const f = parseInt(d.f, 10), placa = normPlaca_(d.p), a = d.a ? 1 : 0, sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(HOJA_CONTROL);
+    const marca = f >= 2 ? String(sh.getRange(f, COL_WEB).getDisplayValue()).trim() : '';
+    if (!/^PENDIENTE/i.test(marca) || placaDeFila_(sh, f) !== placa || firma_(f, placa, marca, a) !== String(d.t || '')) return { ok: false, msg: 'Este aviso ya fue atendido o cambió en el Excel. Revísalo en CONTROL 2026.' };
+    const r = responderPendiente_(sh, f, !!a);
+    return { ok: r.ok, msg: r.ok ? (a ? '✓ Aceptado: ' : '✓ Rechazado: ') + (r.tipo === 'km' ? 'kilometraje' : 'registro') + ' de ' + placa + '. Ya quedó en el Excel.' : r.msg };
+  } finally { lock.releaseLock(); }
 }
 function panelPendientes() {                               // menú JRG > Ver pendientes de la página
   SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(PANEL_HTML_).setTitle('Pendientes de la página'));
@@ -856,7 +928,7 @@ function pintar(L){
  document.getElementById('lista').innerHTML=L.map(function(p){var n=nuevos.some(function(x){return clave(x)===clave(p)});
   return '<div class="it '+(p.tipo==='km'?'km':'reg')+(n?' nuevo':'')+'"><div class="t">'+esc(p.placa||'(sin placa)')+' · '+(p.tipo==='km'?esc(p.km)+' km':'Registro nuevo')+'</div>'+
   '<div class="s">'+esc(p.vehiculo)+(p.fecha?' · enviado el '+esc(p.fecha):'')+' · fila '+p.fila+'</div>'+
-  '<button onclick="ir('+p.fila+')">Ir</button><button class="ok" onclick="resp('+p.fila+',true)">Aceptar</button>'+(p.tipo==='km'?'<button class="no" onclick="resp('+p.fila+',false)">Descartar</button>':'')+'</div>'}).join('');
+  '<button onclick="ir('+p.fila+')">Ir</button><button class="ok" onclick="resp('+p.fila+',true)">Aceptar</button>'+'<button class="no" onclick="resp('+p.fila+',false)">'+(p.tipo==='km'?'Descartar':'Rechazar')+'</button>'+'</div>'}).join('');
  if(nuevos.length){var p=nuevos[0];bip();var av=document.getElementById('av');av.style.display='block';
   av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro');
   if(document.getElementById('auto').checked)ir(p.fila)}
@@ -910,7 +982,7 @@ function registrarKm_(d) {
     if (!filaPendKm_(bl)) { rg.clearContent(); }
     rg.setBackground('#fff2cc'); bl.sh.getRange(fila, COL_WEB).setValue(marca);
     _COLA = null; cache.remove('p_' + placa);
-    avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + '\nKilometraje informado: ' + miles_(km) + ' km' + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa));
+    avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + '\nKilometraje informado: ' + miles_(km) + ' km' + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, celular: celRes };
   } finally { lock.releaseLock(); }
 }
@@ -928,10 +1000,10 @@ function kmPendiente_(placaRaw) {                        // último km PENDIENTE
 function confirmarKm_(sh, r, viejo, nuevo) {             // el dueño escribió SÍ o NO en la celda «PENDIENTE KM …» (columna L). Devuelve true si era de este tipo
   if (!/^PENDIENTE KM/i.test(viejo)) return false;
   const rg = sh.getRange(r, 1, 1, COL_WEB);
-  if (/^\s*NO\b/i.test(nuevo)) { rg.setBackground(null); sh.getRange(r, COL_WEB).clearContent(); SpreadsheetApp.getActive().toast('Kilometraje descartado', 'JRG', 4); return true; }
-  if (!/^\s*(S[IÍ]|SI|OK|YES|S)\s*$/i.test(nuevo)) { sh.getRange(r, COL_WEB).setValue(viejo); SpreadsheetApp.getActive().toast('Escribe SÍ para agregar el kilometraje o NO para descartarlo', 'JRG', 6); return true; }
+  if (/^\s*NO\b/i.test(nuevo)) { rg.setBackground(null); sh.getRange(r, COL_WEB).clearContent(); toast_('Kilometraje descartado', 4); return true; }
+  if (!/^\s*(S[IÍ]|SI|OK|YES|S)\s*$/i.test(nuevo)) { sh.getRange(r, COL_WEB).setValue(viejo); toast_('Escribe SÍ para agregar el kilometraje o NO para descartarlo', 6); return true; }
   const m = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2}\/\d{2}\/\d{2}))?/i.exec(viejo), kmN = m ? parseInt(m[1].replace(/\./g, ''), 10) : 0;
-  if (!kmN) { sh.getRange(r, COL_WEB).setValue(viejo); SpreadsheetApp.getActive().toast('No pude leer el kilometraje de esa celda', 'JRG', 6); return true; }
+  if (!kmN) { sh.getRange(r, COL_WEB).setValue(viejo); toast_('No pude leer el kilometraje de esa celda', 6); return true; }
   const V = rg.getDisplayValues()[0]; let aceite = '';
   const ini = Math.max(2, r - 60), B = sh.getRange(ini, 1, r - ini + 1, 2).getDisplayValues();
   for (let i = B.length - 1; i >= 0; i--) { if (String(B[i][1]).trim() && !RX_MANO.test(B[i][1])) { aceite = String(B[i][1]).trim(); break; } const a = String(B[i][0]).trim(); if (a && !esCel_(a)) break; }
@@ -939,7 +1011,7 @@ function confirmarKm_(sh, r, viejo, nuevo) {             // el dueño escribió 
   if (!String(V[6]).trim()) { const f = m && m[2] ? parseFecha_(m[2]) : new Date(); sh.getRange(r, 7).setValue(f || new Date()).setNumberFormat('dd/MM/yy'); }   // G = fecha en que el cliente lo informó
   const k = autoK_(kmN, aceite); if (k !== '' && !String(V[10]).trim()) sh.getRange(r, 11).setValue(Number(k));   // K = próximo cambio según el último aceite del vehículo (se recalcula al escribir el aceite nuevo)
   sh.getRange(r, COL_WEB).clearContent(); rg.setBackground(null);
-  SpreadsheetApp.getActive().toast('Kilometraje agregado: ' + miles_(kmN) + ' km', 'JRG', 5);
+  toast_('Kilometraje agregado: ' + miles_(kmN) + ' km', 5);
   return true;
 }
 

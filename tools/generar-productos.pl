@@ -156,7 +156,7 @@ sub imagen { my ($c, $b, $n) = @_;   # ruta desde la raíz, y si es foto real de
   return ($TIENDA{'logomultijrg.png'}, 0) }
 
 # ---------- Textos de cada producto ----------
-my $LOCAL = 'Carrera 5L 49D-08 Sur, Bogotá';
+my $LOCAL = 'Carrera 5L 49D-08 Sur, barrio Hacienda Los Molinos, Bogotá';
 sub textos {
   my ($r) = @_;
   my ($c, $s, $b, $n, $p, $st, $x, $pr, $L, $v) = @$r;
@@ -319,6 +319,7 @@ sub textos {
 # ---------- Encabezado y pie de página tomados de index.html ----------
 my $index = rd("$ROOT/index.html");
 my ($VER)     = $index =~ /\?v=([0-9a-z]+)"/ or die "no encontré ?v= en index.html";
+my ($CSSV)    = $index =~ /styles\.css\?v=([0-9a-z]+)"/ or die "no encontré la versión de css/styles.css en index.html";
 my ($FAVICON) = $index =~ /((?:<link rel="(?:icon|apple-touch-icon)"[^>]*>)+)/ or die "no encontré el favicon";
 my ($HEAD)    = $index =~ /(<div class="topbar">.*?<nav class="mainnav".*?<\/nav>)/s or die "no encontré el menú";
 my ($FOOT)    = $index =~ /(<footer class="jf">.*?<\/footer>\s*<a class="wafloat".*?<\/a>)/s or die "no encontré el pie de página";
@@ -434,7 +435,7 @@ for my $it (@PR) {
 <title>} . esc($title) . qq{</title><meta name="description" content="} . esc($meta) . qq{"><link rel="canonical" href="$url"><meta name="theme-color" content="#0A2A66">$FAVICON
 <meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="product"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Multiservicios JRG"><meta property="og:title" content="} . esc($title) . qq{"><meta property="og:description" content="} . esc($meta) . qq{"><meta property="og:url" content="$url"><meta property="og:image" content="} . esc($ogimg) . qq{"><meta name="twitter:card" content="summary">
 <script type="application/ld+json">$ld</script>
-<link rel="stylesheet" href="/css/styles.css?v=$VER"></head><body class="pp-body"><a class="skip" href="#main">Saltar al contenido</a>
+<link rel="stylesheet" href="/css/styles.css?v=$CSSV"></head><body class="pp-body"><a class="skip" href="#main">Saltar al contenido</a>
 $HEAD
 <main id="main" tabindex="-1">
 <nav class="pp-bc wrap" aria-label="Estás en"><a href="/">Inicio</a><span>›</span><a href="/productos/">Productos</a><span>›</span><a href="$catu">} . esc($CATN{$c}) . qq{</a><span>›</span><b>} . esc($n) . qq{</b></nav>
@@ -480,3 +481,241 @@ my $bloque = "\n<!--productos-->\n" . join('', map { "<url><loc>$DOMAIN$_->{url}
 $sm =~ s{\n</urlset>}{$bloque\n</urlset>} or die "sitemap.xml sin </urlset>";
 wr("$ROOT/sitemap.xml", $sm);
 print "sitemap: ", scalar(@PR), " productos\n";
+
+# =====================================================================================================
+# Páginas de SERVICIOS y CONSEJOS (plan SEO 1-dic-2026): /cambio-de-aceite-bogota/, /servicios/…, /consejos/
+# Páginas livianas con el mismo encabezado y pie de index.html. Precios tomados del inventario (INV) y de
+# js/precios-servicios.js, así que se actualizan solos cada vez que se corre el generador.
+# Los consejos salen del arreglo T de js/inicio.js (los de Bolt). Agrega sus direcciones a sitemap.xml (bloque <!--servicios-->).
+# =====================================================================================================
+{
+my $HEADS = $HEAD; $HEADS =~ s{(<a href="/productos/" data-go="productos") class="on">}{$1>};
+my %PS; { my $t = rd("$ROOT/js/precios-servicios.js"); while ($t =~ /'?([a-z_-]+)'?\s*:\s*(\d+)/g) { $PS{$1} = $2 } }
+for my $k (qw(fr-ate fr-cofre rf-fl rf-mo rf-si rf-lu rf-ac rf-lm hi-bas hi-ac mano_obra_valvulina)) { die "falta $k en js/precios-servicios.js" unless $PS{$k} }
+my $WAURL = sub { "https://wa.me/$WA?text=" . urlenc(shift) };
+my $ld_enc = sub { my $x = $J->encode(shift); $x =~ s{</}{<\\/}g; $x };
+my $HOYTXT = strftime('%d/%m/%Y', localtime);
+
+# ---- precios de ejemplo del cambio de aceite (galón + cuarto del mismo aceite) ----
+my (%gal, %cto);
+for my $r (@INV) { next unless $r->[0] eq 'ac' && $r->[4] > 0; my $n = uc $r->[3];
+  if ($n =~ /\bGALON\b/) { (my $k = $n) =~ s/\s*\bGALON\b\s*/ /; $k =~ s/\s+/ /g; $k =~ s/^ | $//g; $gal{$k} = $r }
+  elsif ($n =~ /\bCUARTO\b/ && $n !~ /MEDIO/) { (my $k = $n) =~ s/\s*\bCUARTO\b\s*/ /; $k =~ s/\s+/ /g; $k =~ s/^ | $//g; $cto{$k} = $r } }
+my @EJ = ('TERPEL OILTEC TERGAS 20W50', 'CHEVRON SUPREME SAE 20W50', 'MOBIL SUPER 1000 20W50', 'CASTROL GTX 10W30', 'HAVOLINE SAE 10W30',
+          'SHELL HELIX HX7 10W30', 'MOBIL SUPER 2000 10W40', 'CHEVRON SUPREME SAE 5W30', 'MOBIL SUPER 3000 5W30');
+my @filas;
+for my $k (@EJ) { next unless $gal{$k} && $cto{$k}; my ($g, $c) = ($gal{$k}[4], $cto{$k}[4]); my $t = tipo_aceite($k);
+  push @filas, { n => $k, tipo => $TIPO_TXT{$t} // '', km => $TIPO_KM{$t} // '', c4 => $g, c5 => $g + $c } }
+die "no encontré aceites de ejemplo para los precios" unless @filas >= 4;
+my $minp = sub { my ($cat, $f) = @_; my @p = sort { $a <=> $b } map { $_->[4] } grep { $_->[0] eq $cat && $_->[5] > 0 && $_->[4] >= 5000 && (!$f || $f->($_)) } @INV; @p ? $p[0] : 0 };
+my $fi_min = $minp->('fi'); my $fa_min = $minp->('fa', sub { $_[0][1] !~ /acondicionado|cabina/i });
+my $moto_min = $minp->('am', sub { $_[0][3] =~ /CUARTO/i && $_[0][3] !~ /MEDIO|2T/i });
+my $pas_min = $minp->('fre', sub { $_[0][1] =~ /pastilla/i });
+my $nprod = scalar @PR;
+my %marcas; $marcas{$_->[2]}++ for grep { ($_->[0] eq 'ac' || $_->[0] eq 'am') && $_->[2] && $_->[2] ne 'Otras marcas' } @INV;
+my $nmarcas = scalar keys %marcas;
+
+my $tabla = '<table class="sv-tabla"><thead><tr><th>Aceite</th><th>Tipo</th><th>4 cuartos (1 galón)</th><th>5 cuartos (1 galón + 1 cuarto)</th></tr></thead><tbody>'
+  . join('', map { '<tr><td>' . esc($_->{n}) . '</td><td>' . esc($_->{tipo}) . '</td><td>' . money($_->{c4}) . '</td><td>' . money($_->{c5}) . '</td></tr>' } sort { $a->{c4} <=> $b->{c4} } @filas)
+  . '</tbody></table>';
+my ($pmin) = sort { $a <=> $b } map { $_->{c4} } @filas; my ($pmax) = sort { $b <=> $a } map { $_->{c5} } @filas;
+
+my $HORARIO = 'lunes a sábado de 8:00 a.m. a 6:00 p.m. (jornada continua) y domingos y festivos de 9:00 a.m. a 12:30 p.m.';
+my $DONDE = qq{<p>Estamos en la <b>Carrera 5L 49D-08 Sur, barrio Hacienda Los Molinos</b>, en el sur de Bogotá. Atendemos $HORARIO <a href="https://maps.app.goo.gl/3RZc7joJsisa6xfs8" target="_blank" rel="noopener">Ver en Google Maps</a>.</p>};
+my $CTA = sub { my ($txt) = @_; qq{<div class="cta sv-cta"><a class="btn red" href="/cotizar/">Cotizar mi cambio</a><a class="btn wa" href="} . esc($WAURL->($txt)) . qq{" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="btn blue" href="/contacto/">Agendar cita</a></div>} };
+
+my %CONS;   # consejos de Bolt (js/inicio.js) para enlazar desde los servicios
+my @T;
+{ my ($tb) = rd("$ROOT/js/inicio.js") =~ /const T=\[(.*?)\];\n/s or die "no encontré los consejos (const T) en js/inicio.js";
+  while ($tb =~ /\['((?:[^'\\]|\\.)*)','((?:[^'\\]|\\.)*)'\]/g) { push @T, [$1, $2] } }
+die "consejos incompletos" unless @T >= 20;
+
+# ---- definición de las páginas ----
+my @SV = (
+ { path => '/cambio-de-aceite-bogota/', nombre => 'Cambio de aceite en Bogotá', svc => 'Cambio de aceite',
+   title => 'Cambio de aceite en Bogotá con máquina de succión | Multiservicios JRG',
+   meta  => 'Cambio de aceite en Bogotá (Hacienda Los Molinos): mineral, semisintético y sintético, con succión y mano de obra gratis en el cambio completo. Mira precios y cotiza.',
+   h1 => 'Cambio de aceite en Bogotá', lead => 'Cambio de aceite para carro, camioneta, camión y moto con máquina de succión, en el barrio Hacienda Los Molinos, sur de Bogotá. Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra es gratis.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar un cambio de aceite.',
+   body => qq{<h2>¿Cuánto vale un cambio de aceite?</h2>
+<p>El valor depende del aceite que elijas y de cuántos cuartos lleva tu motor (la mayoría de carros usa entre 4 y 5). Con los precios de nuestro inventario, el aceite solo va de <b>} . money($pmin) . '</b> a <b>' . money($pmax) . qq{</b>. Cobramos por cuartos enteros: si tu motor lleva 4 1/4, se cobra como 4.</p>
+$tabla
+<p>Para el cambio completo súmale el filtro de aceite (desde } . money($fi_min) . ') y el filtro de aire (desde ' . money($fa_min) . qq{), y la mano de obra queda gratis. Precios del inventario al $HOYTXT; pueden cambiar. El valor exacto para tu vehículo lo ves en el <a href="/cotizar/">cotizador</a>, con tu marca, modelo y los filtros que le sirven.</p>
+<h2>¿Cómo es el cambio de aceite con nosotros?</h2>
+<ol class="sv-pasos"><li><b>Cotizas en la página</b> o nos escribes: eliges tu vehículo y el aceite, o buscas tu placa si ya nos visitaste.</li><li><b>Revisamos tu vehículo</b>: niveles, filtros y lo que necesite, sin sorpresas.</li><li><b>Sacamos el aceite viejo con máquina de succión</b> por la bayoneta, sin desmontar nada por debajo y sin regueros.</li><li><b>Ponemos el aceite nuevo y guardamos el cambio con tu placa</b>: queda en tu tarjeta de cambio, con el kilometraje del próximo.</li></ol>
+<h2>Tipos de aceite que manejamos</h2>
+<ul><li><b>Mineral</b> (por ejemplo 20W50, 25W50, SAE 50): el más económico; se cambia cada 5.000 km o cada 3 a 4 meses.</li><li><b>Semisintético</b> (10W30, 10W40, 15W40): más protección; cada 7.000 km o cada 7 a 9 meses.</li><li><b>Sintético</b> (0W20, 5W30, 5W40): el que más dura; cada 10.000 km o una vez al año.</li></ul>
+<p>Lo tenemos sellado y también a granel (el cambio a granel puede presentar variaciones en el valor). Manejamos $nmarcas marcas de aceite, entre ellas Mobil, Terpel, Chevron, Havoline, Castrol, Shell, ACDelco y Liqui Moly. Mira todos en <a href="/productos/aceites-carro/">aceites para carro</a> y <a href="/productos/aceites-moto/">aceites para moto</a>.</p>
+<h2>Carros, camionetas, camiones y motos</h2>
+<p>Atendemos todo tipo de vehículo. Premiamos la fidelidad: en carros y taxis, por cada 5 cambios el sexto paga la mitad; en camionetas y camiones, por cada 6 cambios el séptimo paga la mitad. Para motos tenemos <a href="/servicios/cambio-de-aceite-moto/">cambio de aceite de moto</a>.</p>
+<h2>¿Dónde hacer el cambio de aceite en el sur de Bogotá?</h2>
+$DONDE},
+   faq => [
+     ['¿Cuánto vale un cambio de aceite en Multiservicios JRG?', 'Depende del aceite y de cuántos cuartos lleva tu motor. Con nuestro inventario, el aceite para 4 cuartos va desde ' . money($pmin) . '. En el cotizador de la página ves el valor exacto para tu vehículo, con los filtros incluidos si los necesitas.'],
+     ['¿Cobran la mano de obra?', 'No, cuando haces el cambio completo: aceite, filtro de aceite y filtro de aire.'],
+     ['¿Qué es el cambio con máquina de succión?', 'Extraemos el aceite viejo por la bayoneta con una bomba, sin desmontar nada por debajo y sin regueros.'],
+     ['¿Cada cuánto debo cambiar el aceite?', 'Mineral o a granel cada 5.000 km (o 3 a 4 meses), semisintético cada 7.000 km (o 7 a 9 meses) y sintético cada 10.000 km (o una vez al año). Si tu carro se controla por fecha, te avisamos por tiempo.'],
+     ['¿Necesito cita?', "Puedes llegar en nuestro horario ($HORARIO) o agendar tu cita en la página para asegurar el turno."],
+     ['¿Guardan el historial de mis cambios?', 'Sí. Cada cambio queda con tu placa y lo consultas en tu tarjeta de cambio en la página.'] ] },
+
+ { path => '/servicios/cambio-de-aceite-moto/', nombre => 'Cambio de aceite para moto', svc => 'Cambio de aceite para moto',
+   title => 'Cambio de aceite para moto en Bogotá | Multiservicios JRG',
+   meta  => 'Cambio de aceite para moto 4T y 2T en Bogotá (Hacienda Los Molinos): Motul, Mobil, Castrol, Liqui Moly y más. Aceites para moto desde ' . money($moto_min) . ' el cuarto.',
+   h1 => 'Cambio de aceite para moto en Bogotá', lead => 'Aceite para moto de 4 tiempos y 2 tiempos, con la viscosidad que pide tu moto y registro del cambio con tu placa.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar el cambio de aceite de mi moto.',
+   body => qq{<h2>Aceite de moto, no de carro</h2><p>Las motos con embrague en baño de aceite necesitan aceite para moto (norma JASO MA). El de carro puede hacer patinar el embrague. Por eso manejamos aceites 4T específicos para moto y aceites 2T para motores de dos tiempos.</p>
+<h2>¿Cuánto vale?</h2><p>Los aceites para moto empiezan en } . money($moto_min) . qq{ el cuarto. Mira marcas, viscosidades y precios en <a href="/productos/aceites-moto/">aceites para moto</a> o cotiza con el modelo de tu moto en el <a href="/cotizar/">cotizador</a>.</p>
+<h2>¿Cada cuánto?</h2><p>Sigue lo que indica el manual de tu moto. Como referencia usamos las mismas reglas del taller: mineral cada 5.000 km, semisintético cada 7.000 km y sintético cada 10.000 km, o por tiempo si la moto rueda poco.</p>
+<h2>Dónde estamos</h2>$DONDE},
+   faq => [ ['¿Puedo usar aceite de carro en mi moto?', 'No es recomendable en motos con embrague en baño de aceite: necesitan aceite para moto (JASO MA) para que el embrague no patine.'],
+            ['¿Cuánto vale el aceite para moto?', 'Desde ' . money($moto_min) . ' el cuarto, según la marca y la viscosidad.'] ] },
+
+ { path => '/servicios/cambio-de-pastillas-de-frenos/', nombre => 'Cambio de pastillas de frenos', svc => 'Cambio de pastillas de frenos',
+   title => 'Cambio de pastillas de frenos en Bogotá | Multiservicios JRG',
+   meta  => 'Cambio de pastillas de frenos en Bogotá (Hacienda Los Molinos): revisamos discos y líquido de frenos. Pastillas desde ' . money($pas_min) . '. Agenda tu cita.',
+   h1 => 'Cambio de pastillas de frenos en Bogotá', lead => 'Cambiamos las pastillas de tu carro y revisamos discos y líquido de frenos para que frenes seguro.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar el cambio de pastillas de frenos.',
+   body => qq{<h2>¿Cuándo cambiar las pastillas?</h2><p>Si oyes chirridos al frenar, sientes el pedal más largo o el carro tarda más en detenerse, es momento de revisarlas. En cada cambio de aceite te podemos decir cómo van.</p>
+<h2>Precios</h2><p>Tenemos pastillas para los carros más comunes desde } . money($pas_min) . qq{ (cerámicas y de marcas como Ecobrex y Xtender). Míralas en <a href="/productos/frenos/">frenos</a>. El valor de la instalación te lo confirmamos por WhatsApp o al revisar el vehículo.</p>
+<h2>Líquido de frenos</h2><p>El líquido de frenos absorbe humedad con el tiempo y pierde eficacia. Lo cambiamos con ATE DOT 4 (} . money($PS{'fr-ate'}) . ') o Cofre DOT 4 (' . money($PS{'fr-cofre'}) . qq{), litro incluido: <a href="/servicios/cambio-de-liquido-de-frenos/">cambio de líquido de frenos</a>.</p>
+<h2>Dónde estamos</h2>$DONDE},
+   faq => [ ['¿Cuánto valen las pastillas de freno?', 'Desde ' . money($pas_min) . ' según el vehículo y la marca. La instalación te la confirmamos al revisar el carro.'],
+            ['¿Revisan también los discos?', 'Sí. Al cambiar las pastillas revisamos discos y líquido de frenos.'] ] },
+
+ { path => '/servicios/engrase-general/', nombre => 'Engrase general', svc => 'Engrase general',
+   title => 'Engrase general de suspensión y dirección en Bogotá | Multiservicios JRG',
+   meta  => 'Engrase general en Bogotá (Hacienda Los Molinos): suspensión, dirección y chasis sin ruidos. Agenda tu cita o escríbenos por WhatsApp.',
+   h1 => 'Engrase general en Bogotá', lead => 'Engrasamos los puntos de suspensión, dirección y chasis que lo necesitan, para que tu vehículo ande sin ruidos y sus piezas duren más.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar un engrase general.',
+   body => qq{<h2>¿Para qué sirve el engrase?</h2><p>Las rótulas, terminales y crucetas trabajan con grasa. Cuando se seca, aparecen ruidos y desgaste. El engrase general es clave en camionetas, camiones y vehículos que andan por vías destapadas.</p>
+<h2>Grasas que usamos</h2><p>Manejamos grasas de litio y multipropósito; míralas en <a href="/productos/grasas/">grasas</a>. Te confirmamos el valor del servicio según tu vehículo por WhatsApp.</p>
+<h2>Dónde estamos</h2>$DONDE},
+   faq => [ ['¿Cada cuánto hacer engrase general?', 'Depende del uso: en vehículos de carga o que andan por vías destapadas conviene en cada cambio de aceite. Te recomendamos según tu caso.'] ] },
+
+ { path => '/servicios/cambio-de-filtros/', nombre => 'Cambio de filtros', svc => 'Cambio de filtros',
+   title => 'Cambio de filtros de aceite, aire y combustible en Bogotá | Multiservicios JRG',
+   meta  => 'Filtros de aceite, aire y combustible Premium, Franig, Partmo, Elemfil, Filtraire y OEM, con equivalencias. Filtro de aceite desde ' . money($fi_min) . '. Bogotá.',
+   h1 => 'Cambio de filtros en Bogotá', lead => 'Filtros de aceite, aire, combustible y cabina para tu vehículo, con la referencia exacta y sus equivalencias de otras marcas.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar filtros para mi vehículo.',
+   body => qq{<h2>Los filtros que manejamos</h2><ul><li><a href="/productos/filtros-aceite/">Filtros de aceite</a>: desde } . money($fi_min) . qq{.</li><li><a href="/productos/filtros-aire/">Filtros de aire</a>: desde } . money($fa_min) . qq{.</li><li><a href="/productos/filtros-combustible/">Filtros de combustible</a> y <a href="/productos/filtros-agua/">filtros de agua</a>.</li></ul>
+<p>Trabajamos con Premium, Franig, Partmo, Elemfil, Filtraire y OEM. Si traes la referencia de otra marca (Baldwin, Fleetguard, Wix, Mann, Donaldson…), búscala en la <a href="/productos/">tienda</a> y te mostramos el filtro equivalente que tenemos.</p>
+<h2>¿Por qué cambiar el filtro con el aceite?</h2><p>Un filtro viejo ensucia el aceite nuevo. Por eso en el cotizador puedes agregar los filtros a tu cambio, y con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra es gratis.</p>
+<p>Un filtro de aire tapado hace que el motor respire peor, pierda fuerza y gaste más combustible. Si el carro se ahoga o tironea al acelerar, el filtro de combustible puede estar tapado.</p>
+<h2>Dónde estamos</h2>$DONDE},
+   faq => [ ['¿Tienen el equivalente del filtro que traigo?', 'Seguramente sí: escribe la referencia (por ejemplo de Baldwin, Fleetguard o Wix) en el buscador de la tienda y te mostramos el filtro equivalente que manejamos.'],
+            ['¿Cuánto vale un filtro de aceite?', 'Desde ' . money($fi_min) . ', según el vehículo y la marca.'] ] },
+
+ { path => '/servicios/cambio-de-liquido-de-frenos/', nombre => 'Cambio de líquido de frenos', svc => 'Cambio de líquido de frenos',
+   title => 'Cambio de líquido de frenos en Bogotá | Multiservicios JRG',
+   meta  => 'Cambio de líquido de frenos DOT 4 en Bogotá: ATE ' . money($PS{'fr-ate'}) . ' o Cofre ' . money($PS{'fr-cofre'}) . ', litro incluido. Hacienda Los Molinos.',
+   h1 => 'Cambio de líquido de frenos en Bogotá', lead => 'Cambiamos el líquido de frenos con DOT 4 de la marca que elijas, con el litro incluido en el precio.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar el cambio de líquido de frenos.',
+   body => qq{<h2>Precios</h2><table class="sv-tabla"><thead><tr><th>Líquido</th><th>Valor del cambio</th></tr></thead><tbody><tr><td>ATE SL DOT 4 (alemán)</td><td>} . money($PS{'fr-ate'}) . '</td></tr><tr><td>Cofre DOT 4</td><td>' . money($PS{'fr-cofre'}) . qq{</td></tr></tbody></table>
+<p>Precios con el litro incluido. Cotízalo y agéndalo en <a href="/liquidos/">cambio de líquidos</a>.</p>
+<h2>¿Por qué cambiarlo?</h2><p>El líquido de frenos absorbe humedad con el tiempo: hierve a menor temperatura y frena peor cuando más lo necesitas. Si el pedal se siente esponjoso, revísalo.</p>
+<h2>Dónde estamos</h2>$DONDE},
+   faq => [ ['¿Cuánto vale el cambio de líquido de frenos?', 'Con ATE DOT 4, ' . money($PS{'fr-ate'}) . '; con Cofre DOT 4, ' . money($PS{'fr-cofre'}) . '. El litro está incluido.'] ] },
+
+ { path => '/servicios/cambio-de-valvulina/', nombre => 'Cambio de valvulina', svc => 'Cambio de valvulina',
+   title => 'Cambio de valvulina de caja y diferencial en Bogotá | Multiservicios JRG',
+   meta  => 'Cambio de valvulina de caja y diferencial en Bogotá: cotiza por vehículo con la marca que elijas. Mano de obra ' . money($PS{mano_obra_valvulina}) . '. Hacienda Los Molinos.',
+   h1 => 'Cambio de valvulina en Bogotá', lead => 'Cambiamos la valvulina de caja y diferencial con la cantidad que lleva tu vehículo y la marca que prefieras.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar el cambio de valvulina.',
+   body => qq{<h2>¿Cuánto vale?</h2><p>Depende de los litros que lleva tu caja y de la valvulina que elijas. La mano de obra es de } . money($PS{mano_obra_valvulina}) . qq{ y se suma al valor de la valvulina. Cotízalo con tu vehículo en <a href="/liquidos/">cambio de líquidos</a> y mira las marcas en <a href="/productos/valvulinas-hidraulicos/">valvulinas e hidráulicos</a>.</p>
+<h2>Dónde estamos</h2>$DONDE},
+   faq => [ ['¿Cuánto cobran de mano de obra por cambiar la valvulina?', money($PS{mano_obra_valvulina}) . ', más el valor de la valvulina según los litros que lleva tu vehículo.'] ] },
+
+ { path => '/servicios/cambio-de-refrigerante/', nombre => 'Cambio de refrigerante', svc => 'Cambio de refrigerante',
+   title => 'Cambio de refrigerante con máquina de succión en Bogotá | Multiservicios JRG',
+   meta  => 'Cambio de refrigerante en Bogotá con aditivo limpiador Liqui Moly y máquina de succión: de ' . money($PS{'rf-fl'}) . ' a ' . money($PS{'rf-lm'}) . ' según la marca.',
+   h1 => 'Cambio de refrigerante en Bogotá', lead => 'Cambiamos el refrigerante con máquina de succión y aditivo limpiador Liqui Moly incluido, con la marca que elijas.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar el cambio de refrigerante.',
+   body => qq{<h2>Precios por marca</h2><table class="sv-tabla"><thead><tr><th>Refrigerante</th><th>Valor del cambio</th></tr></thead><tbody>}
+     . join('', map { '<tr><td>' . $_->[0] . '</td><td>' . money($PS{$_->[1]}) . '</td></tr>' } (['Full Line','rf-fl'],['Mobil o Terpel','rf-mo'],['Simoniz','rf-si'],['Lubristone','rf-lu'],['ACDelco','rf-ac'],['Liqui Moly','rf-lm']))
+     . qq{</tbody></table><p>Cada precio incluye el aditivo limpiador Liqui Moly y la máquina de succión. Cotízalo en <a href="/liquidos/">cambio de líquidos</a>.</p>
+<h2>Cuidado al mezclar refrigerantes</h2><p>Los de distinta química pueden formar gel y tapar el sistema. Pregúntanos cuál lleva tu carro antes de completar. Y nunca abras el radiador caliente: el refrigerante sale a presión.</p>
+<h2>Dónde estamos</h2>$DONDE},
+   faq => [ ['¿Cuánto vale el cambio de refrigerante?', 'De ' . money($PS{'rf-fl'}) . ' a ' . money($PS{'rf-lm'}) . ' según la marca, con aditivo limpiador Liqui Moly y máquina de succión incluidos.'] ] },
+
+ { path => '/servicios/cambio-de-hidraulico/', nombre => 'Cambio de líquido hidráulico', svc => 'Cambio de líquido hidráulico',
+   title => 'Cambio de líquido hidráulico de dirección en Bogotá | Multiservicios JRG',
+   meta  => 'Cambio de líquido hidráulico de dirección en Bogotá: económico ' . money($PS{'hi-bas'}) . ' o ACDelco ATF 3 ' . money($PS{'hi-ac'}) . ', con lavado repetitivo.',
+   h1 => 'Cambio de líquido hidráulico en Bogotá', lead => 'Cambiamos el líquido de la dirección hidráulica con lavado repetitivo, para sacar el líquido viejo por completo.',
+   wa => 'Hola Multiservicios JRG, quiero cotizar el cambio de líquido hidráulico.',
+   body => qq{<h2>Precios</h2><table class="sv-tabla"><thead><tr><th>Líquido</th><th>Valor del cambio</th></tr></thead><tbody><tr><td>Hidráulico económico</td><td>} . money($PS{'hi-bas'}) . '</td></tr><tr><td>ACDelco ATF 3</td><td>' . money($PS{'hi-ac'}) . qq{</td></tr></tbody></table>
+<p>Cotízalo y agéndalo en <a href="/liquidos/">cambio de líquidos</a>.</p>
+<h2>Dónde estamos</h2>$DONDE},
+   faq => [ ['¿Cuánto vale el cambio de hidráulico?', 'El económico, ' . money($PS{'hi-bas'}) . '; con ACDelco ATF 3, ' . money($PS{'hi-ac'}) . '.'] ] },
+);
+
+# ---- hub de servicios y consejos ----
+my @hubitems = map { [$_->{path}, $_->{nombre}, $_->{lead}] } @SV;
+splice @hubitems, 2, 0, ['/liquidos/', 'Cambio de líquidos', 'Frenos, valvulina, refrigerante e hidráulico: cotiza cada uno por marca y vehículo.'];
+push @SV, { path => '/servicios/', nombre => 'Servicios', title => 'Servicios de mantenimiento automotriz en Bogotá | Multiservicios JRG',
+  meta => 'Cambio de aceite, filtros, frenos, engrase, valvulina, refrigerante e hidráulico en el barrio Hacienda Los Molinos, sur de Bogotá. Precios y citas en línea.',
+  h1 => 'Servicios de mantenimiento en Bogotá', lead => 'Todo lo que le hacemos a tu carro, camioneta, camión o moto en Multiservicios JRG, con precios y citas en línea.',
+  wa => 'Hola Multiservicios JRG, quiero información de sus servicios.',
+  body => '<div class="sv-cards">' . join('', map { '<a class="sv-card" href="' . $_->[0] . '"><h2>' . esc($_->[1]) . '</h2><p>' . esc($_->[2]) . '</p><span>Ver más ›</span></a>' } @hubitems) . "</div>\n<h2>Dónde estamos</h2>$DONDE", faq => [] };
+
+my %GRUPO = ('Cambio de aceite' => qr/aceite|cuarto|«W»|sintético|semisint|mineral|varilla|historial|filtro tiene/i, 'Filtros' => qr/filtro/i,
+  'Temperatura y refrigerante' => qr/radiador|temperatura|refrigerante/i, 'Motor y manejo' => qr/motor|turbo|check|correa/i, 'Batería, llantas y motos' => qr/bater|llanta|moto/i);
+my @GORD = ('Cambio de aceite', 'Filtros', 'Temperatura y refrigerante', 'Motor y manejo', 'Batería, llantas y motos');
+my (%porg, @faqc);
+for my $t (@T) { my $txt = "$t->[0] $t->[1]"; my $g = 'Motor y manejo';
+  for my $k ('Filtros', 'Temperatura y refrigerante', 'Batería, llantas y motos', 'Cambio de aceite', 'Motor y manejo') { if ($txt =~ $GRUPO{$k}) { $g = $k; last } }
+  push @{ $porg{$g} }, $t; push @faqc, [$t->[0], $t->[1]] if $t->[0] =~ /^¿/ }
+my $cbody = join('', map { my $g = $_; $porg{$g} ? '<h2 id="' . slug($g) . '">' . esc($g) . '</h2><div class="sv-tips">' . join('', map { '<div class="tip"><h3>' . esc($_->[0]) . '</h3><p>' . esc($_->[1]) . '</p></div>' } @{ $porg{$g} }) . '</div>' : '' } @GORD);
+push @SV, { path => '/consejos/', nombre => 'Consejos', title => 'Consejos para cuidar tu carro y tu moto | Multiservicios JRG',
+  meta => 'Cada cuánto cambiar el aceite, mineral o sintético, filtros, temperatura, batería y llantas: ' . scalar(@T) . ' consejos prácticos de Bolt y el taller Multiservicios JRG.',
+  h1 => 'Consejos para cuidar tu vehículo', lead => scalar(@T) . ' consejos prácticos del taller (y de Bolt, nuestra mascota) para que el motor dure más y gastes menos.',
+  wa => 'Hola Multiservicios JRG, tengo una pregunta sobre mi vehículo.', img => '/img/bolt.webp',
+  body => '<p class="sv-indice">' . join(' · ', map { '<a href="#' . slug($_) . '">' . esc($_) . '</a>' } grep { $porg{$_} } @GORD) . "</p>$cbody", faq => \@faqc };
+
+# ---- generar ----
+my @SVURL;
+for my $s (@SV) {
+  my $url = $DOMAIN . $s->{path};
+  my @migas = ({ n => 'Inicio', u => '/' });
+  push @migas, { n => 'Servicios', u => '/servicios/' } if $s->{path} =~ m{^/servicios/.+};
+  push @migas, { n => $s->{nombre}, u => $s->{path} };
+  my @graph = ({ '@type' => 'BreadcrumbList', itemListElement => [ map { { '@type' => 'ListItem', position => $_ + 1, name => $migas[$_]{n}, item => $DOMAIN . $migas[$_]{u} } } 0 .. $#migas ] });
+  push @graph, { '@type' => 'Service', name => $s->{svc}, serviceType => $s->{svc}, url => $url, description => $s->{meta}, areaServed => { '@type' => 'City', name => 'Bogotá' },
+    provider => { '@type' => ['AutoRepair', 'Store'], '@id' => "$DOMAIN/#negocio", name => 'Multiservicios JRG', telephone => '+573125529044',
+      address => { '@type' => 'PostalAddress', streetAddress => 'Carrera 5L 49D-08 Sur, Hacienda Los Molinos', addressLocality => 'Bogotá', addressCountry => 'CO' } } } if $s->{svc};
+  push @graph, { '@type' => 'FAQPage', mainEntity => [ map { { '@type' => 'Question', name => $_->[0], acceptedAnswer => { '@type' => 'Answer', text => $_->[1] } } } @{ $s->{faq} } ] } if @{ $s->{faq} };
+  my $ld = $ld_enc->({ '@context' => 'https://schema.org', '@graph' => \@graph });
+  my $bc = join('<span>›</span>', map { $_ == $#migas ? '<b>' . esc($migas[$_]{n}) . '</b>' : '<a href="' . $migas[$_]{u} . '">' . esc($migas[$_]{n}) . '</a>' } 0 .. $#migas);
+  my $faqH = @{ $s->{faq} } ? '<section class="wrap sv-faq pp-faq"><h2>Preguntas frecuentes</h2>' . join('', map { '<details><summary>' . esc($_->[0]) . '</summary><p>' . esc($_->[1]) . '</p></details>' } @{ $s->{faq} }) . '</section>' : '';
+  my $otros = join('', map { '<a href="' . $_->{path} . '">' . esc($_->{nombre}) . '</a>' } grep { $_->{path} ne $s->{path} && $_->{svc} } @SV);
+  my $html = qq{<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>} . esc($s->{title}) . qq{</title><meta name="description" content="} . esc($s->{meta}) . qq{"><link rel="canonical" href="$url"><meta name="theme-color" content="#0A2A66">$FAVICON
+<meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Multiservicios JRG"><meta property="og:title" content="} . esc($s->{title}) . qq{"><meta property="og:description" content="} . esc($s->{meta}) . qq{"><meta property="og:url" content="$url"><meta property="og:image" content="$DOMAIN/img/tienda/og-multiservicios-jrg.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">$ld</script>
+<link rel="stylesheet" href="/css/styles.css?v=$CSSV"></head><body class="pp-body"><a class="skip" href="#main">Saltar al contenido</a>
+$HEADS
+<main id="main" tabindex="-1">
+<nav class="pp-bc wrap" aria-label="Estás en">$bc</nav>
+<section class="wrap sv-hero"><div><h1>} . esc($s->{h1}) . '</h1><p class="lead">' . esc($s->{lead}) . '</p>' . $CTA->($s->{wa}) . '</div>'
+  . ($s->{img} ? '<img src="' . $s->{img} . '" alt="Bolt, la mascota de Multiservicios JRG, en el taller" width="320" height="350" loading="lazy">' : '') . qq{</section>
+<section class="wrap sv-body">$s->{body}</section>
+$faqH
+<section class="wrap sv-otros"><h2>Otros servicios</h2><nav class="sv-links"><a href="/servicios/">Todos los servicios</a>$otros<a href="/consejos/">Consejos</a><a href="/productos/">Tienda</a></nav></section>
+</main>
+$FOOT
+<script src="/js/horario.js?v=$VER" defer></script>
+<script>document.querySelector('a.skip').addEventListener('click',function(e){e.preventDefault();var m=document.getElementById('main');m.focus();m.scrollIntoView()});</script>
+</body></html>
+};
+  my $dir = $ROOT . $s->{path}; make_path($dir); wr("$dir/index.html", $html);
+  push @SVURL, $s->{path};
+}
+print "páginas de servicios y consejos: ", scalar(@SV), "\n";
+
+my $sm2 = rd("$ROOT/sitemap.xml");
+$sm2 =~ s{\n?<!--servicios-->.*?<!--/servicios-->}{}s;
+my $bl2 = "\n<!--servicios-->\n" . join('', map { "<url><loc>$DOMAIN$_</loc><lastmod>$HOY</lastmod><changefreq>weekly</changefreq><priority>" . ($_ eq '/cambio-de-aceite-bogota/' ? '0.9' : '0.7') . "</priority></url>\n" } @SVURL) . '<!--/servicios-->';
+$sm2 =~ s{\n<!--productos-->}{$bl2\n<!--productos-->} or die "sitemap.xml sin bloque de productos";
+wr("$ROOT/sitemap.xml", $sm2);
+print "sitemap: ", scalar(@SVURL), " servicios y consejos\n";
+}

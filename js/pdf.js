@@ -5,7 +5,7 @@
 // Colores del PDF en RGB (los mismos de la página)
 const AZUL=[10,42,102],ROJO=[226,35,26],TINTA=[11,27,58],ACERO=[79,95,124],LINEA=[213,225,245],CIELO=[231,241,255];
 // Datos del negocio que salen en el encabezado del comprobante
-const NEGOCIO={nombre:'MULTISERVICIOS JRG',lema:'Lubricación y mantenimiento automotriz · Bogotá',dir:'Carrera 5L 49D-08 Sur, Bogotá',tel:'312 552 9044 · 320 806 5049',
+const NEGOCIO={nombre:'MULTISERVICIOS JRG',lema:'Lubricación y mantenimiento automotriz · Bogotá',dir:'Carrera 5L 49D-08 Sur, Hacienda Los Molinos, Bogotá',tel:'312 552 9044 · 320 806 5049',
  horario:'Lunes a sábado 8:00 AM a 6:00 PM · Domingos y festivos 9:00 AM a 12:30 PM'};
 let cargando=null;
 // jsPDF se carga una sola vez, solo cuando alguien pide el PDF
@@ -64,7 +64,7 @@ async function construir(d){
  if(d.total!=null){salto(22);set(AZUL,'fill');doc.roundedRect(W-M-78,y,78,16,3,3,'F');set([255,255,255],'text');doc.setFont('helvetica','normal');doc.setFontSize(9);txt('TOTAL ESTIMADO',W-M-73,y+6.2);
   doc.setFont('helvetica','bold');doc.setFontSize(15);txt(d.totalTxt||String(d.total),W-M-5,y+12.6,{align:'right'});y+=24}
  /* Notas */
- const nt=(d.notas||[]).filter(Boolean);
+ const nt=(d.notas||[]).filter(Boolean).concat(['¿Te gustó nuestro servicio? Califícanos en Google: maps.app.goo.gl/3RZc7joJsisa6xfs8']);   // pedir reseñas (plan SEO)
  if(nt.length){salto(10+nt.length*6);set(ACERO,'text');doc.setFont('helvetica','normal');doc.setFontSize(9);
   nt.forEach(n=>{const p=doc.splitTextToSize('- '+limpia(n),AN);salto(p.length*4.6+1);doc.text(p,M,y);y+=p.length*4.6+1.4})}
  const N=doc.getNumberOfPages();for(let i=1;i<=N;i++){doc.setPage(i);pie(i,N)}

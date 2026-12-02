@@ -84,7 +84,7 @@ close $outh;
 
 # ---------- 3) Anclas compartidas para las páginas clon ----------
 my $anchor_head = q{<title>Cambio de aceite y lubricación en Bogotá | Multiservicios JRG</title><meta name="description" content="Cambio de aceite con máquina de succión, filtros, frenos, engrase y tienda de lubricantes para carro, moto y camión en Bogotá. Cotiza en línea y consulta el historial de tu vehículo con tu placa.">};
-my $anchor_og   = q{<meta property="og:title" content="Multiservicios JRG: cambio de aceite, lubricación y tienda automotriz en Bogotá"><meta property="og:description" content="Cambio de aceite con máquina de succión, filtros, frenos, engrase y tienda de lubricantes para carro, moto y camión en Bogotá. Cotiza en línea y consulta el historial de tu vehículo con tu placa.">};
+my $anchor_og   = q{<meta property="og:title" content="Multiservicios JRG: cambio de aceite, lubricación y tienda automotriz en Bogotá"><meta property="og:description" content="Cambio de aceite con máquina de succión, filtros, frenos, engrase y tienda de lubricantes para carro, moto y camión en Bogotá. Cotiza en línea y consulta el historial de tu vehículo con tu placa."><meta property="og:url" content="https://multiserviciosjrg.com/">};
 my ($navver) = $base =~ m{<script src="js/navidad\.js\?v=([0-9a-z]+)" defer></script>};
 die "no encontre la version de js/navidad.js en index.html" unless $navver;
 my $anchor_boot_tag = qq{<script src="js/navidad.js?v=$navver" defer></script>};
@@ -104,10 +104,25 @@ for my $a ($anchor_head,$anchor_og,$anchor_boot_tag,$anchor_cotizar,$anchor_noso
   die "ancla no encontrada:\n$a\n" unless index($base,$a) >= 0;
 }
 
-sub seo_block {
-  my ($h2,$p1,$p2) = @_;
-  return qq{<div class="wrap" style="padding:28px 0 36px"><h2>$h2</h2><p>$p1</p><p>$p2</p></div>};
+sub hesc { my $t = shift // ''; $t =~ s/&/&amp;/g; $t =~ s/</&lt;/g; $t =~ s/>/&gt;/g; $t =~ s/"/&quot;/g; $t }
+sub jesc { my $t = shift // ''; $t =~ s/\\/\\\\/g; $t =~ s/"/\\"/g; $t =~ s{</}{<\\/}g; $t }
+# JSON-LD FAQPage para una lista de [pregunta, respuesta]
+sub faq_ld {
+  my ($faq) = @_;
+  return '' unless $faq && @$faq;
+  return '<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[' .
+    join(',', map { '{"@type":"Question","name":"' . jesc($_->[0]) . '","acceptedAnswer":{"@type":"Answer","text":"' . jesc($_->[1]) . '"}}' } @$faq) . ']}</script>';
 }
+sub seo_block {
+  my ($h2,$p1,$p2,$faq) = @_;
+  my $f = ($faq && @$faq) ? '<div class="seo-faq"><h3>Preguntas frecuentes</h3>' . join('', map { '<details><summary>' . hesc($_->[0]) . '</summary><p>' . hesc($_->[1]) . '</p></details>' } @$faq) . '</div>' . faq_ld($faq) : '';
+  return qq{<div class="wrap" style="padding:28px 0 36px"><h2>$h2</h2><p>$p1</p><p>$p2</p>$f</div>};
+}
+# Precios de los líquidos (js/precios-servicios.js) para las preguntas frecuentes
+my %PS;
+{ open(my $pf, '<:encoding(UTF-8)', "$ROOT/js/precios-servicios.js") or die $!; local $/; my $t = <$pf>; close $pf; while ($t =~ /'?([a-z_-]+)'?\s*:\s*(\d+)/g) { $PS{$1} = $2 } }
+sub pesos { my $n = shift; 1 while $n =~ s/^(\d+)(\d{3})/$1.$2/; "\$$n" }
+my $HORARIO = 'lunes a sábado de 8:00 a.m. a 6:00 p.m. y domingos y festivos de 9:00 a.m. a 12:30 p.m.';
 
 # ---------- 4) Páginas principales ----------
 my @main = (
@@ -116,7 +131,12 @@ my @main = (
    meta=>'Cotiza tu cambio de aceite en segundos: elige tu vehículo o consulta por placa. Precios claros y mano de obra gratis con el cambio completo. Bogotá.',
    h2=>'Cotizador de cambio de aceite en Bogotá',
    p1=>'En Multiservicios JRG cotizas tu cambio de aceite en línea, sin filas ni llamadas: eliges tu vehículo y el aceite —mineral, semisintético o sintético— y el cotizador te muestra el valor exacto, con filtros incluidos si los necesitas.',
-   p2=>'Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra no tiene costo. Usamos máquina de succión, así que el aceite usado sale limpio, sin derrames ni demoras. Si ya eres cliente, consulta tu historial con tu placa y mira cuándo te toca el próximo cambio.' },
+   p2=>'Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra no tiene costo. Usamos máquina de succión, así que el aceite usado sale limpio, sin derrames ni demoras. Si ya eres cliente, consulta tu historial con tu placa y mira cuándo te toca el próximo cambio. Mira ejemplos de precios en <a href="/cambio-de-aceite-bogota/">cambio de aceite en Bogotá</a>.',
+   faq=>[['¿Cuánto vale un cambio de aceite?','Depende del aceite que elijas y de cuántos cuartos lleva tu motor. Elige tu vehículo en el cotizador y ves el valor exacto, con los filtros si los necesitas.'],
+         ['¿Cobran la mano de obra?','No, cuando haces el cambio completo: aceite, filtro de aceite y filtro de aire.'],
+         ['¿Cobran fracciones de cuarto?','No. Cobramos por cuartos enteros: si tu motor lleva 4 1/4 cuartos, se cobra como 4 (un galón).'],
+         ['¿Necesito cita?',"Puedes llegar en nuestro horario ($HORARIO) o agendar tu cita desde el cotizador."],
+         ['Ya cambié aquí, ¿qué hago?','Elige «Ya he cambiado acá» y busca tu placa: ves tus cambios anteriores y cuándo te toca el próximo.']] },
 
  { folder=>'productos', view=>'productos', anchor=>$anchor_productos,
    title=>'Tienda de lubricantes y repuestos en Bogotá | Multiservicios JRG',
@@ -130,7 +150,11 @@ my @main = (
    meta=>'Cambio de líquido de frenos, valvulina, refrigerante e hidráulico en Bogotá, con máquina de succión y precios claros por marca.',
    h2=>'Cambio de líquidos para tu vehículo en Bogotá',
    p1=>'Además del aceite de motor, tu vehículo necesita otros líquidos al día: líquido de frenos, valvulina de caja y diferencial, refrigerante y líquido hidráulico de dirección.',
-   p2=>'Cotiza cada uno por marca y vehículo, con máquina de succión para el cambio de refrigerante y aditivo limpiador cuando se necesita. Agenda el día y la hora que más te convenga.' },
+   p2=>'Cotiza cada uno por marca y vehículo, con máquina de succión para el cambio de refrigerante y aditivo limpiador cuando se necesita. Agenda el día y la hora que más te convenga.',
+   faq=>[['¿Cuánto vale el cambio de líquido de frenos?','Con ATE DOT 4, ' . pesos($PS{'fr-ate'}) . '; con Cofre DOT 4, ' . pesos($PS{'fr-cofre'}) . '. El litro está incluido.'],
+         ['¿Cuánto vale el cambio de refrigerante?','De ' . pesos($PS{'rf-fl'}) . ' a ' . pesos($PS{'rf-lm'}) . ' según la marca, con aditivo limpiador Liqui Moly y máquina de succión incluidos.'],
+         ['¿Cuánto vale el cambio de hidráulico?','El económico, ' . pesos($PS{'hi-bas'}) . '; con ACDelco ATF 3, ' . pesos($PS{'hi-ac'}) . '.'],
+         ['¿Cuánto vale el cambio de valvulina?','Depende de los litros que lleva tu caja y de la valvulina que elijas; la mano de obra es de ' . pesos($PS{mano_obra_valvulina}) . '.']] },
 
  { folder=>'nosotros', view=>'nosotros', anchor=>$anchor_nosotros,
    title=>'Quiénes somos | Multiservicios JRG, taller de lubricación en Bogotá',
@@ -140,18 +164,22 @@ my @main = (
    p2=>'Trabajamos con máquina de succión para el cambio de aceite, llevamos el historial de cada vehículo por placa y premiamos la fidelidad: desde el quinto o sexto cambio, el siguiente sale con descuento.' },
 
  { folder=>'contacto', view=>'contacto', anchor=>$anchor_contacto,
-   title=>'Contacto y agenda tu cita | Multiservicios JRG Bogotá',
-   meta=>'Escríbenos por WhatsApp, llama o agenda tu cita de cambio de aceite, filtros o frenos en Multiservicios JRG, Bogotá.',
+   title=>'Contacto: taller en Hacienda Los Molinos, sur de Bogotá | Multiservicios JRG',
+   meta=>'Escríbenos por WhatsApp, llama o agenda tu cita de cambio de aceite, filtros o frenos en Multiservicios JRG: Carrera 5L 49D-08 Sur, Hacienda Los Molinos, Bogotá.', faqidx=>1,
    h2=>'Agenda tu cita o escríbenos',
    p1=>'Si prefieres una respuesta inmediata, escríbenos por WhatsApp. Si quieres asegurar un horario, agenda tu cita aquí mismo: elige el servicio, el día y la hora, y te confirmamos.',
-   p2=>'Estamos en la Carrera 5L 49D-08 Sur, Bogotá, de lunes a sábado de 8:00 a.m. a 6:00 p.m. y domingos y festivos de 9:00 a.m. a 12:30 p.m.' },
+   p2=>'Estamos en la Carrera 5L 49D-08 Sur, barrio Hacienda Los Molinos, en el sur de Bogotá, de lunes a sábado de 8:00 a.m. a 6:00 p.m. y domingos y festivos de 9:00 a.m. a 12:30 p.m.' },
 
  { folder=>'registro', view=>'registro', anchor=>$anchor_registro,
    title=>'Registra tu vehículo y tu tarjeta de cambio | Multiservicios JRG',
    meta=>'Registra tu vehículo una sola vez y lleva tu tarjeta de cambios de aceite en el celular, con tu kilometraje y tus beneficios.',
    h2=>'Tu tarjeta de cambio de aceite en el celular',
    p1=>'Olvídate de la tarjeta de papel: regístrate una vez con tu placa y celular, y guardamos tu historial de cambios, el aceite que usas y cuándo te toca el próximo, por kilometraje o por fecha.',
-   p2=>'Si ya cambiaste aquí, solo escribes tu placa y tu kilometraje; si es tu primera vez, eliges tu vehículo y tu aceite de listas, sin escribir nada a mano.' },
+   p2=>'Si ya cambiaste aquí, solo escribes tu placa y tu kilometraje; si es tu primera vez, eliges tu vehículo y tu aceite de listas, sin escribir nada a mano.',
+   faq=>[['¿Para qué registro mi vehículo?','Para guardar tu historial de cambios con tu placa y saber cuándo te toca el próximo, por kilometraje o por fecha.'],
+         ['¿Qué datos piden?','Tu placa, el vehículo, el aceite, el kilometraje y tu celular. El nombre y el correo son opcionales.'],
+         ['¿Puedo cambiar los datos de mi tarjeta?','La tarjeta es de solo lectura: la actualiza el taller. Tú puedes enviar tu kilometraje actual y nosotros lo confirmamos.'],
+         ['¿Hay beneficios por cambiar aquí?','Sí. En carros y taxis, por cada 5 cambios el sexto paga la mitad; en camionetas y camiones, por cada 6 el séptimo paga la mitad.']] },
 
  # Páginas sin texto SEO extra (legales y del local). qr e ingreso no se indexan (noindex).
  { folder=>'datos', view=>'datos', anchor=>$anchor_datos,
@@ -345,7 +373,13 @@ sub write_page {
 }
 
 for my $m (@main) {
-  my $seo = $m->{h2} ? seo_block($m->{h2},$m->{p1},$m->{p2}) : '';
+  my $seo = $m->{h2} ? seo_block($m->{h2},$m->{p1},$m->{p2},$m->{faq}) : '';
+  if ($m->{faqidx}) {   # contacto: las preguntas frecuentes ya están visibles en la vista (div#faq de index.html); solo se agrega el JSON-LD
+    my ($fq) = $base =~ m{<div class="faq" id="faq"[^>]*>(.*?)</div>}s or die "no encontré las preguntas frecuentes (div#faq) en index.html";
+    my @f; while ($fq =~ m{<details><summary>(.*?)</summary><p>(.*?)</p></details>}gs) { my ($q,$a) = ($1,$2); s/<[^>]+>//g for ($q,$a); push @f, [$q,$a] }
+    die "sin preguntas en div#faq" unless @f;
+    $seo .= faq_ld(\@f);
+  }
   write_page(
     folder=>$m->{folder}, noindex=>$m->{noindex},
     title=>$m->{title}, meta=>$m->{meta},

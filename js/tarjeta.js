@@ -19,7 +19,12 @@ function ciclo(r,arr){const N=arr.length,u=r.cambios[0]||{},t=String(u.total||''
  const moto=/PULSAR|AKT|YAMAHA|HONDA CB|MOTO|BOXER|APACHE|\bFZ\b|NMAX|GIXXER|DOMINAR/i.test(veh);
  let per=m?+m[2]:/CAMION|CAMIONETA|VOLQUETA|FOTON|NHR|NKR|LUV|DMAX|D-MAX|HILUX|FRONTIER|RANGER|L200|BT-?50|TFR|KODIAC|FORD 600|CAMPERO|SPORTAGE|TUCSON|DUSTER|PICKUP/i.test(veh)?7:6;
  if(per<2||per>12)per=6;
- const cols=moto?7:per,start=m?Math.max(0,N-(+m[1])):Math.max(0,Math.floor((N-1)/cols)*cols);
+ const Ts=r.cambios.map(c=>String(c.total||'').trim()).filter(x=>/^\d{1,3}$/.test(x)).map(Number);
+ if(!m&&Ts.includes(7)&&!Ts.some(x=>x>7))per=7;                       // el historial manda: si ya llegó a 7, es de los de 7 cambios
+ const cols=moto?7:per,tn=/^\d{1,3}$/.test(t.trim())?+t.trim():0;
+ // 3-dic-2026: la columna TOTAL CAMBIOS del Excel es la posición en la tarjeta (1…6 o 7 y vuelve a 1), así que manda sobre el conteo de filas
+ if(!m&&tn&&!moto){const h=((tn-1)%cols)+1;return{moto,per:cols,start:Math.max(0,N-h),hechos:h}}
+ const start=m?Math.max(0,N-(+m[1])):Math.max(0,Math.floor((N-1)/cols)*cols);
  return{moto,per:cols,start,hechos:Math.min(cols,N-start)}}
 const mark=v=>{v=String(v==null?'':v).trim();if(!v||v==='—'||v==='-'||/^(no|0)$/i.test(v))return'<span class="nd">—</span>';
  return /^(si|sí|incluido|x|ok|1)$/i.test(v)?'<b class="ck">✔</b>':'<b class="ck">✔</b><small>'+esc(v)+'</small>'};

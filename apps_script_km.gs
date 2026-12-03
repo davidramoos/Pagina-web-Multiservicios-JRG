@@ -389,6 +389,27 @@ function colsPromo_(o) {                                  // cada cuántos cambi
   if (!c) { const t = sinTildes_(o.tipo).toLowerCase(); c = /moto/.test(t) ? 'moto' : /camioneta/.test(t) ? 'camioneta' : /camion/.test(t) ? 'camion' : 'carro'; }
   return COLS_PROMO[c] || 0;
 }
+/* ---------- Conteo de la tarjeta de fidelidad (versión 24, 3-dic-2026) ----------
+   La columna I (TOTAL CAMBIOS) va 1, 2, 3… hasta el cambio de la promoción (6.º en carros y taxis, 7.º en camionetas y
+   camiones) y vuelve a empezar en 1, igual que la tarjeta de papel (así la lleva el dueño: …5, 6 (mitad), 1, 2, 3).
+   Cuando el registro viene de la página se sabe la clase; si el dueño escribe a mano, el límite sale del historial del
+   vehículo (si ya llegó a 7 → 7; si ya pasó de 6 a 1 → 6) y, si no hay historial, del nombre (camioneta/camión → 7). */
+const RX_CAMIONETA = /CAMION|CAMIONETA|VOLQUETA|FOTON|NHR|NKR|NPR|NQR|LUV|DMAX|D-MAX|HILUX|FRONTIER|RANGER|L200|BT-?50|TFR|KODIAC|FORD 600|CAMPERO|SPORTAGE|TUCSON|DUSTER|PICKUP|BRONCO|FORTUNER|PRADO|TRACKER|CAPTIVA|SORENTO|RAV ?4|X-?TRAIL|EXPLORER|ECOSPORT/i;
+const RX_MOTO_T = /PULSAR|AKT|YAMAHA|HONDA CB|MOTO|BOXER|APACHE|\bFZ\b|NMAX|GIXXER|DOMINAR/i;
+function limiteBloque_(titulo, Is) {                       // 6, 7 o 0 (motos: sin promoción, solo se cuenta)
+  if (RX_MOTO_T.test(String(titulo || ''))) return 0;
+  if (Is.some(x => x === 7) && !Is.some(x => x > 7)) return 7;
+  for (let i = 1; i < Is.length; i++) if (Is[i - 1] === 6 && Is[i] === 1) return 6;
+  return RX_CAMIONETA.test(String(titulo || '')) ? 7 : 6;
+}
+function siguienteTotal_(ult, lim) { return lim > 0 ? (ult % lim) + 1 : ult + 1; }   // …5 → 6, 6 → 1 (vuelve a empezar), 7 → 1 en camionetas
+function cicloHasta_(sh, r) {                              // {tit, Is, ult} del vehículo de la fila r, mirando las filas de arriba (hasta 80)
+  const ini = Math.max(2, r - 80); if (r <= ini) return { tit: '', Is: [], ult: 0 };
+  const V = sh.getRange(ini, 1, r - ini, 9).getDisplayValues(); let t = -1;
+  for (let i = V.length - 1; i >= 0; i--) { const a = String(V[i][0]).trim(); if (a && !esCel_(a)) { t = i; break; } }
+  const Is = []; for (let i = Math.max(0, t); i < V.length; i++) { const iv = String(V[i][8]).trim(); if (RX_TOTAL.test(iv)) Is.push(+iv); }
+  return { tit: t >= 0 ? String(V[t][0]).trim() : '', Is: Is, ult: Is.length ? Is[Is.length - 1] : 0 };
+}
 function colFinal_() {                                    // solo el FINAL de la columna A (la placa nueva va debajo del último vehículo): rápido. A[i] = fila 2 + i, como colA_()
   const sh = hojaCtl_(), last = sh ? sh.getLastRow() : 0; if (last < 2) return colA_();
   const ini = Math.max(2, last - 400), B = sh.getRange(ini, 1, last - ini + 1, 1).getDisplayValues().map(r => String(r[0]).trim());
@@ -420,10 +441,11 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
     const sh = bl.sh, celCtl = (() => { for (const r of bl.V) { const a = String(r[0]).trim(); if (esCel_(a)) { const m = RX_CELNUM.exec(a); if (m) return m[1]; } } return ''; })();
     const distinto = !!(celCtl && celCtl !== o.cel);        // celular distinto al de CONTROL: igual se escribe (amarillo y marcado), el dueño decide al confirmar
     let ultI = 0, aceiteBl = '', n = 0;
-    bl.V.forEach(r => { if (String(r[1]).trim() && !RX_MANO.test(r[1])) aceiteBl = String(r[1]).trim(); if (RX_TOTAL.test(String(r[8]).trim())) ultI = Math.max(ultI, +String(r[8]).trim()); if (String(r[6]).trim() !== '' && !esMano_(r)) n++;
+    bl.V.forEach(r => { if (String(r[1]).trim() && !RX_MANO.test(r[1])) aceiteBl = String(r[1]).trim(); if (RX_TOTAL.test(String(r[8]).trim())) ultI = +String(r[8]).trim(); if (String(r[6]).trim() !== '' && !esMano_(r)) n++;
       if (fechaNum_(r[6]) && aISO_(r[6]) === o.iso && esMano_(r) === mano && !/^PENDIENTE KM/i.test(String(r[COL_WEB - 1]))) n = -1e6; });
     if (n < 0) return { estado: 'duplicado' };
-    const total = Math.max(ultI, n) + 1, cols = colsPromo_(o), promo = !mano && o.valor !== '' && cols > 0 && total % cols === 0, valor = promo ? Math.round(o.valor / 2) : o.valor;
+    const cols = colsPromo_(o), total = siguienteTotal_(ultI || (cols > 0 ? n % cols : n), cols);   // cuenta de la tarjeta: después del cambio de la promoción vuelve a 1
+    const promo = !mano && o.valor !== '' && cols > 0 && total === cols, valor = promo ? Math.round(o.valor / 2) : o.valor;
     let fila = filaPendKm_(bl) || filaLibre_(bl);           // si había un km pendiente de esta placa, el cambio se escribe sobre esa fila
     const rg = sh.getRange(fila, 1, 1, COL_WEB); rg.clearContent(); rg.setBackground(verde);
     const k = mano ? '' : autoK_(o.km, o.aceite || aceiteBl), kv = k === '' ? '' : (esKm_(o.km) ? Number(k) : k);
@@ -719,13 +741,13 @@ function onEdit(e) {
     const ini = Math.max(2, r0 - 80), fin = Math.min(sh.getLastRow(), r0 + nr - 1 + (tocaB ? 40 : 0));
     const V = sh.getRange(ini, 1, fin - ini + 1, COLUMNAS).getDisplayValues();                    // UNA sola lectura (A..K)
     const uno = nr === 1 && c0 === c1, old = uno && e.oldValue !== undefined ? String(e.oldValue) : null, f0 = r0 - ini;
-    let aceite = '', ultI = 0; const KW = {}, IW = {};
+    let aceite = '', ultI = 0, tit = '', Is = []; const KW = {}, IW = {};
     for (let i = 0; i < V.length; i++) {
       const r = V[i], a = String(r[0]).trim(), propio = String(r[1]).trim(), editada = i >= f0 && i < f0 + nr;
-      if (a && !esCel_(a)) { aceite = ''; ultI = 0; if (i >= f0 + nr) break; }            // empezó otro vehículo: terminó el bloque
+      if (a && !esCel_(a)) { aceite = ''; ultI = 0; tit = a; Is = []; if (i >= f0 + nr) break; }   // empezó otro vehículo: terminó el bloque
       if (propio) aceite = propio;
-      const iv = String(r[8]).trim(); if (RX_TOTAL.test(iv)) ultI = +iv;
-      if (editada && iv === '' && esFilaCambio_(r)) { ultI += 1; IW[i] = ultI; }                  // TOTAL CAMBIOS = el anterior + 1
+      const iv = String(r[8]).trim(); if (RX_TOTAL.test(iv)) { ultI = +iv; Is.push(ultI); }
+      if (editada && iv === '' && esFilaCambio_(r)) { ultI = siguienteTotal_(ultI, limiteBloque_(tit, Is)); Is.push(ultI); IW[i] = ultI; }   // TOTAL CAMBIOS: el anterior + 1; después del de la promoción, vuelve a 1
       if (!calcK || i < f0 || (!editada && propio)) continue;                                       // K: filas siguientes solo si no tienen su propio aceite
       const aceiteAnt = editada && tocaB && old !== null ? (old.trim() || aceite) : aceite;
       const jAnt = editada && tocaJ && old !== null ? old : r[9], kAct = String(r[10]).trim(), sabeAnt = editada && old !== null;
@@ -737,11 +759,11 @@ function onEdit(e) {
   } catch (err) { console.error(err); }
 }
 function totalesControl_(sh, simular) {                  // rellena la I (TOTAL CAMBIOS) vacía de las filas con fecha o valor: 1, 2, 3... por vehículo. No toca las que ya tienen algo.
-  const n = sh.getLastRow() - 1, V = sh.getRange(2, 1, n, COLUMNAS).getDisplayValues(), IW = {}, ej = []; let ultI = 0;
+  const n = sh.getLastRow() - 1, V = sh.getRange(2, 1, n, COLUMNAS).getDisplayValues(), IW = {}, ej = []; let ultI = 0, tit = '', Is = [];
   for (let i = 0; i < n; i++) {
-    const r = V[i], a = String(r[0]).trim(); if (a && !esCel_(a)) ultI = 0;
-    const iv = String(r[8]).trim(); if (RX_TOTAL.test(iv)) ultI = +iv;
-    if (iv === '' && esFilaCambio_(r)) { ultI += 1; IW[i] = ultI; if (ej.length < 8) ej.push((i + 2) + ' = ' + ultI); }
+    const r = V[i], a = String(r[0]).trim(); if (a && !esCel_(a)) { ultI = 0; tit = a; Is = []; }
+    const iv = String(r[8]).trim(); if (RX_TOTAL.test(iv)) { ultI = +iv; Is.push(ultI); }
+    if (iv === '' && esFilaCambio_(r)) { ultI = siguienteTotal_(ultI, limiteBloque_(tit, Is)); Is.push(ultI); IW[i] = ultI; if (ej.length < 8) ej.push((i + 2) + ' = ' + ultI); }   // 1…6 (o 7) y vuelve a 1
   }
   const cnt = Object.keys(IW).length;
   if (!simular && cnt) { const rg = sh.getRange(2, 9, n, 1), v = rg.getValues(), f = rg.getFormulas(); for (let i = 0; i < n; i++) v[i][0] = IW[i] !== undefined ? IW[i] : (f[i][0] || v[i][0]); rg.setValues(v); }
@@ -991,6 +1013,10 @@ function modoPanelSiempre() { PropertiesService.getDocumentProperties().setPrope
 function vigia() {
   SpreadsheetApp.getUi().showModelessDialog(HtmlService.createHtmlOutput(VIGIA_HTML_).setWidth(230).setHeight(48), 'JRG');
 }
+function cuantosPendientes() {                             // el cuadrito lo pregunta cada 30 s por si se perdió un aviso: solo cuenta (TextFinder en la columna L, rápido)
+  const sh = hojaControlActiva_().getSheetByName(HOJA_CONTROL), last = sh.getLastRow(); if (last < 2) return 0;
+  return sh.getRange(2, COL_WEB, last - 1, 1).createTextFinder('^\\s*PENDIENTE').useRegularExpression(true).matchCase(false).findAll().length;
+}
 function abrirPorAviso(fila) {                             // lo llama el cuadrito cuando llega algo: abre el panel y lleva a la placa
   panelPendientes(); if (fila) irAFila(fila); else irAlPendiente();
 }
@@ -1002,12 +1028,15 @@ html,body{overflow:hidden}body{font-family:Arial,sans-serif;margin:0;padding:4px
 <script>
 var ultimo=null;
 function bip(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},350)}catch(e){}}
+var abriendo=false;
+function abrir(f){if(abriendo)return;abriendo=true;bip();google.script.run.withSuccessHandler(function(){google.script.host.close()}).withFailureHandler(function(){abriendo=false}).abrirPorAviso(f||0)}
 function vigilar(){google.script.run.withSuccessHandler(function(s){document.getElementById('e').textContent='';
  if(ultimo===null){ultimo=s;return}
- if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}bip();
-  google.script.run.withSuccessHandler(function(){google.script.host.close()}).abrirPorAviso(a.fila||0)}
+ if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}abrir(a.fila)}
  }).withFailureHandler(function(e){document.getElementById('e').textContent='(sin conexión)'}).ultimoAviso()}
-vigilar();setInterval(vigilar,4000);
+function revisar(){google.script.run.withSuccessHandler(function(n){if(n>0)abrir(0)}).cuantosPendientes()}   /* respaldo: si se perdió un aviso, igual abre el panel */
+vigilar();revisar();setInterval(vigilar,4000);setInterval(revisar,30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){vigilar();revisar()}});   /* al volver a la pestaña revisa de una vez (Chrome frena las pestañas de atrás) */
 </script></body></html>`;
 const PANEL_HTML_ = `<!doctype html><html><head><base target="_top"><style>
 body{font-family:Arial,sans-serif;margin:10px;color:#1b2a4a;font-size:14px}
@@ -1071,6 +1100,7 @@ function vigilar(){llamar('ultimoAviso',[],function(s){ok();if(ultimo===null){ul
 var cerrar=false;
 function resp(f,a,t){if(!a&&t==='registro'&&!confirm('¿Rechazar? Si es un registro, se borra lo que escribió la página.'))return;llamar('aceptarPendiente',[f,a],function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cerrar=true;cargar()},fallo)}
 cargar();vigilar();setInterval(vigilar,4000);setInterval(cargar,60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){vigilar();cargar()}});
 </script></body></html>`;
 
 /* ---------- Limpieza de la columna M (se había usado para las fechas; ahora van en K) ---------- */
@@ -1153,8 +1183,16 @@ function confirmarKm_(sh, r, viejo, nuevo) {             // el dueño escribió 
   sh.getRange(r, 10).setValue(kmN);                                                      // J = KM ACTUAL
   if (!String(V[6]).trim()) { const f = m && m[2] ? parseFecha_(m[2]) : new Date(); sh.getRange(r, 7).setValue(f || new Date()).setNumberFormat('dd/MM/yy'); }   // G = fecha en que el cliente lo informó
   const k = autoK_(kmN, aceite); if (k !== '' && !String(V[10]).trim()) sh.getRange(r, 11).setValue(Number(k));   // K = próximo cambio según el último aceite del vehículo (se recalcula al escribir el aceite nuevo)
+  let msg = '', promoE = false;
+  if (!String(V[8]).trim() && !esMano_(V)) {                                             // I = TOTAL CAMBIOS: sigue la cuenta de la tarjeta y vuelve a 1 después del cambio de la promoción
+    const cy = cicloHasta_(sh, r), lim = limiteBloque_(cy.tit, cy.Is), tot = siguienteTotal_(cy.ult, lim);
+    sh.getRange(r, 9).setValue(tot);
+    if (lim > 0 && tot === lim) { msg = ' · cambio n.º ' + tot + ': PROMOCIÓN 50 %'; promoE = !String(V[4]).trim(); }
+    else msg = ' · cambio n.º ' + tot + (lim > 0 ? ' de ' + lim : '');
+  }
   sh.getRange(r, COL_WEB).clearContent(); rg.setBackground(null);
-  toast_('Kilometraje agregado: ' + miles_(kmN) + ' km', 5);
+  if (promoE) sh.getRange(r, 5).setValue(NOTA_PROMO).setBackground('#e06666').setFontColor('#ffffff').setFontWeight('bold');   // celda roja «PROMOCIÓN APLICADA», como en los registros de la página
+  toast_('Kilometraje agregado: ' + miles_(kmN) + ' km' + msg, 6);
   return true;
 }
 

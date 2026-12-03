@@ -512,3 +512,9 @@ a.cartbtn{text-decoration:none;display:inline-block}
 .seo-faq{margin-top:18px}.seo-faq h3{color:var(--navy);margin:0 0 10px}
 .seo-faq details{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
 .seo-faq summary{cursor:pointer;font-weight:800;color:var(--navy)}.seo-faq details p{margin:8px 0 0}
+/* Video «Conócenos» del Inicio (3-dic-2026): video vertical a la izquierda, texto a la derecha; en celular, uno debajo del otro */
+.vidnos{grid-template-columns:minmax(200px,300px) 1fr;align-items:center}
+.vidnos-v{width:100%;height:auto;aspect-ratio:9/16;max-height:72vh;border-radius:16px;background:#0A2A66;object-fit:cover;display:block}
+.vidnos p+p{margin-top:10px}
+.vidnos .jf-btns{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:860px){.vidnos{grid-template-columns:1fr;padding:18px}.vidnos-v{max-width:340px;margin:0 auto;max-height:none}}

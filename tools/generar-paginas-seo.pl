@@ -363,7 +363,7 @@ sub write_page {
   die "ancla boot no aplicada en $p{folder}" if $h5 eq $html;
   $html = $h5;
   # Rutas relativas a css/js/img -> absolutas desde la raíz (la página vive en una subcarpeta)
-  $html =~ s/(href|src)="(css\/|js\/|img\/)/$1="\/$2/g;
+  $html =~ s/(href|src|poster)="(css\/|js\/|img\/|video\/)/$1="\/$2/g;
   my $dir = "$ROOT/$p{folder}";
   make_path($dir);
   open(my $out, '>:encoding(UTF-8)', "$dir/index.html") or die $!;

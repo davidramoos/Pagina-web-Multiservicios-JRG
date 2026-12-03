@@ -1026,7 +1026,7 @@ function pintar(L){ok();
   '<div class="d">'+esc((p.det||[]).join('\\n'))+'</div>'+
   '<div class="bt"><button class="ok" onclick="resp('+p.fila+',true)">ACEPTAR</button><button class="no" onclick="resp('+p.fila+',false,\\''+p.tipo+'\\')">RECHAZAR</button><button onclick="ir('+p.fila+')">Ir a la fila</button></div></div>'}).join('');
  if(nuevos.length){var p=nuevos[0];bip();var av=document.getElementById('av');av.style.display='block';
-  avK=clave(p);av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro');
+  avK=clave(p);av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro')+(WEB?' — toca aquí para ir a la placa':'');av.onclick=function(){ir(p.fila)};av.style.cursor='pointer';
   if(document.getElementById('auto').checked)ir(p.fila)}
 }
 function cargar(){llamar('pendientesWeb',[],pintar,fallo)}

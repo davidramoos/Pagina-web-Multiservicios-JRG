@@ -8,6 +8,7 @@
  *                 va en el hueco libre de su propio bloque. Si deja correo, va en la fila «CORREO …» justo debajo del celular.
  *                 Solo mano de obra = se anota («MANO DE OBRA») y no cuenta como cambio. El cambio 6.º (carros y taxis) o 7.º (camionetas y camiones) paga el 50 %.
  *  - km        -> «Ya he cambiado aquí»: queda «PENDIENTE KM …» en la columna L del bloque; al escribir SÍ se agrega solo a la columna J. Si falta el celular, se registra.
+ *  - Panel como el correo (versión 20, 2-dic-2026): cada pendiente muestra placa, vehículo y los datos que trae el correo, con botones ACEPTAR / RECHAZAR; menú JRG > «Autorizar el panel en esta cuenta» para otras cuentas de Google.
  *  - Aviso inmediato (versión 19, 2-dic-2026): al llegar un registro o un kilometraje, el panel del Excel (se abre solo al abrir el Excel) te lleva en segundos a la fila de esa placa.
  *  - Filtros (versión 18, 2-dic-2026): la página manda las referencias completas del filtro (la puesta + equivalentes + rosca, ej. «HCX-3387 - DO4120 - A-111 ROSCA M18X1,5»); C/D/E admiten hasta 100/100/140 caracteres.
  *  - Pendientes (versión 16): menú JRG > «Ver pendientes de la página» abre un panel que avisa (con sonido) y te lleva solo a la fila del kilometraje o registro nuevo,
@@ -761,7 +762,7 @@ function instalarConfirmacion() {                         // se ejecuta UNA vez 
   console.log('Activadores instalados: confirmación (al editar) y panel de pendientes (al abrir)');
 }
 function onOpen() {
-  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addToUi(); } catch (err) { console.error(err); }
+  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addItem('Autorizar el panel en esta cuenta (solo la primera vez)', 'autorizarPanel').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addToUi(); } catch (err) { console.error(err); }
 }
 
 function quitarAmarillo_(sh, filaTitulo) {                // quita el amarillo de las filas ya confirmadas del bloque que empieza en filaTitulo
@@ -801,7 +802,25 @@ function pendientesWeb() {                                 // lista de lo que es
     const km = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2}\/\d{2}\/\d{2}))?/i.exec(l);
     out.push({ fila: i + 2, tipo: km ? 'km' : 'registro', placa: extraerPlaca_(titulo) || '', vehiculo: titulo, km: km ? km[1] : '', fecha: km && km[2] ? km[2] : '', marca: l });
   }
-  return out.reverse();                                    // los bloques nuevos van al final de la hoja: así salen primero
+  out.reverse();                                           // los bloques nuevos van al final de la hoja: así salen primero
+  out.slice(0, 15).forEach(p => { try { p.det = detallePend_(sh, p); } catch (err) { p.det = []; } });   // lo mismo que dice el correo
+  return out;
+}
+/* Detalle de un pendiente para el panel (versión 20): las mismas líneas que trae el correo de aviso. */
+function detallePend_(sh, p) {
+  const ini = Math.max(2, p.fila - 40), V = sh.getRange(ini, 1, p.fila - ini + 1, COL_WEB).getDisplayValues(), r = V[V.length - 1], d = [];
+  let cel = '', tit = -1;
+  for (let i = V.length - 1; i >= 0; i--) { const a = String(V[i][0]).trim(); if (a && !esCel_(a)) { tit = i; break; } }
+  for (let i = Math.max(0, tit); i < V.length; i++) { const a = String(V[i][0]).trim(); if (esCel_(a)) { cel = a.replace(/^\D+/, ''); break; } }
+  const t = (k, v) => { v = String(v || '').trim(); if (v) d.push(k + ': ' + v); };
+  if (p.tipo === 'km') { t('Kilometraje informado', p.km + ' km'); t('Enviado el', p.fecha); }
+  else { t('Aceite', r[1]); t('Cantidad', r[5]); t('Filtro de aire', r[2]); t('Filtro de aceite', r[3]); t('Filtro de combustible', r[4]); t('Fecha', r[6]); t('Valor', r[7]); t('Kilometraje', r[9]); t('Próximo cambio', r[10]); }
+  t('Celular', cel); if (/DIFERENTE/i.test(p.marca)) d.push('⚠ El celular no coincide con el que ya estaba en la hoja');
+  return d;
+}
+function autorizarPanel() {                                // menú JRG: la primera vez que otra cuenta de Google usa el Excel, Google pide permiso aquí
+  PropertiesService.getScriptProperties().getProperty('ULT_AVISO'); pendientesWeb();
+  SpreadsheetApp.getActiveSpreadsheet().toast('Listo: el panel ya puede llevarte a la placa en esta cuenta.', 'JRG', 8); panelPendientes();
 }
 function irAFila(fila) {                                   // lleva a la fila de esa placa: selecciona de A a L (la placa y la marca PENDIENTE quedan a la vista)
   const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(HOJA_CONTROL);
@@ -913,44 +932,53 @@ function alAbrirHoja() {                                   // activador INSTALAB
 const PANEL_HTML_ = `<!doctype html><html><head><base target="_top"><style>
 body{font-family:Arial,sans-serif;margin:10px;color:#1b2a4a;font-size:14px}
 h3{margin:0 0 6px;font-size:16px}.hint{color:#667;font-size:12px;margin:4px 0 10px}
-.it{border:1px solid #d7deea;border-radius:8px;padding:8px;margin:0 0 8px;background:#fff}
-.it.km{border-left:5px solid #f1c232}.it.reg{border-left:5px solid #3c78d8}.it.nuevo{background:#fff8d6;animation:pul 1s 3}
+.it{border:1px solid #d7deea;border-radius:10px;padding:10px;margin:0 0 10px;background:#fff}
+.it.km{border-left:6px solid #f1c232}.it.reg{border-left:6px solid #3c78d8}.it.nuevo{background:#fff8d6;animation:pul 1s 3}
 @keyframes pul{50%{background:#ffe48a}}
-.t{font-weight:bold;font-size:15px}.s{color:#445;font-size:13px;margin:2px 0 6px}
-button{font-size:13px;padding:5px 9px;margin:2px 4px 0 0;border-radius:6px;border:1px solid #9aa;background:#f4f6fa;cursor:pointer}
-button.ok{background:#1e8e3e;color:#fff;border-color:#1e8e3e}button.no{background:#fff;color:#b3261e;border-color:#b3261e}
+.as{font-weight:bold;font-size:14px;margin:0 0 4px}.pl{font-size:20px;font-weight:bold;letter-spacing:.5px;margin:0 0 2px}
+.s{color:#445;font-size:12px;margin:0 0 6px}.d{font-size:13px;line-height:1.45;margin:0 0 8px;white-space:pre-wrap}
+.bt{display:flex;gap:8px;flex-wrap:wrap}
+button{font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid #9aa;background:#f4f6fa;cursor:pointer}
+button.ok,button.no{font-size:15px;font-weight:bold;padding:10px 18px;color:#fff;border:0}
+button.ok{background:#1e8e3e}button.no{background:#b3261e}
 #av{display:none;background:#e6f4ea;border:1px solid #1e8e3e;padding:8px;border-radius:8px;margin-bottom:8px;font-weight:bold}
+#err{display:none;background:#fdecea;border:1px solid #b3261e;color:#7a1c14;padding:10px;border-radius:8px;margin-bottom:8px;font-size:13px;line-height:1.4}
 #vacio{color:#667;padding:20px 0;text-align:center}label{font-size:13px}
 </style></head><body>
 <h3>Pendientes de la página</h3>
 <label><input type="checkbox" id="auto" checked> Llevarme automáticamente al nuevo</label>
 <p class="hint">Deja este panel abierto: en cuanto un cliente registra su vehículo o su kilometraje en la página, el Excel te lleva solo a esa placa (revisa cada 4 segundos). <span id="hora"></span></p>
-<div id="av"></div><div id="lista">Cargando…</div>
+<div id="err"></div><div id="av"></div><div id="lista">Cargando…</div>
 <script>
 var vistos=null,avK='';
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function clave(p){return p.fila+'|'+p.marca}
 function bip(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},350)}catch(e){}}
-function pintar(L){
+function fallo(e){var m=String(e&&e.message||e);var b=document.getElementById('err');b.style.display='block';
+ b.innerHTML=/autoriz|authoriz|permis/i.test(m)?'<b>Falta dar permiso en esta cuenta de Google.</b><br>Ve al menú <b>JRG &gt; Autorizar el panel en esta cuenta</b>, elige la cuenta y toca «Permitir». Es solo una vez.<br>Si ya lo hiciste y sigue saliendo, abre el Excel en una ventana de Chrome que tenga solo esta cuenta de Google.':'No pude revisar: '+esc(m)}
+function ok(){document.getElementById('err').style.display='none'}
+function pintar(L){ok();
  document.getElementById('hora').textContent='Última revisión: '+new Date().toLocaleTimeString();
  var nuevos=[];if(vistos)L.forEach(function(p){if(!vistos[clave(p)])nuevos.push(p)});
  vistos={};L.forEach(function(p){vistos[clave(p)]=1});
- if(avK&&!vistos[avK]){avK='';document.getElementById('av').style.display='none'}   // ya se atendió: quita el aviso «¡Nuevo!»
+ if(avK&&!vistos[avK]){avK='';document.getElementById('av').style.display='none'}
  if(!L.length){document.getElementById('av').style.display='none';document.getElementById('lista').innerHTML='<div id="vacio">No hay nada pendiente ✓</div>';return}
  document.getElementById('lista').innerHTML=L.map(function(p){var n=nuevos.some(function(x){return clave(x)===clave(p)});
-  return '<div class="it '+(p.tipo==='km'?'km':'reg')+(n?' nuevo':'')+'"><div class="t">'+esc(p.placa||'(sin placa)')+' · '+(p.tipo==='km'?esc(p.km)+' km':'Registro nuevo')+'</div>'+
-  '<div class="s">'+esc(p.vehiculo)+(p.fecha?' · enviado el '+esc(p.fecha):'')+' · fila '+p.fila+'</div>'+
-  '<button onclick="ir('+p.fila+')">Ir</button><button class="ok" onclick="resp('+p.fila+',true)">Aceptar</button>'+'<button class="no" onclick="resp('+p.fila+',false)">'+(p.tipo==='km'?'Descartar':'Rechazar')+'</button>'+'</div>'}).join('');
+  return '<div class="it '+(p.tipo==='km'?'km':'reg')+(n?' nuevo':'')+'">'+
+  '<div class="as">'+(p.tipo==='km'?'Nuevo kilometraje en la página':'Nuevo registro en la página')+'</div>'+
+  '<div class="pl">'+esc(p.placa||'(sin placa)')+'</div><div class="s">'+esc(p.vehiculo)+' · fila '+p.fila+'</div>'+
+  '<div class="d">'+esc((p.det||[]).join('\\n'))+'</div>'+
+  '<div class="bt"><button class="ok" onclick="resp('+p.fila+',true)">ACEPTAR</button><button class="no" onclick="resp('+p.fila+',false,\\''+p.tipo+'\\')">RECHAZAR</button><button onclick="ir('+p.fila+')">Ir a la fila</button></div></div>'}).join('');
  if(nuevos.length){var p=nuevos[0];bip();var av=document.getElementById('av');av.style.display='block';
   avK=clave(p);av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro');
   if(document.getElementById('auto').checked)ir(p.fila)}
 }
-function cargar(){google.script.run.withSuccessHandler(pintar).withFailureHandler(function(e){document.getElementById('hora').textContent='Error al revisar: '+e.message}).pendientesWeb()}
-function ir(f){google.script.run.irAFila(f)}
+function cargar(){google.script.run.withSuccessHandler(pintar).withFailureHandler(fallo).pendientesWeb()}
+function ir(f){google.script.run.withFailureHandler(fallo).irAFila(f)}
 var ultimo=null;
-function vigilar(){google.script.run.withSuccessHandler(function(s){if(ultimo===null){ultimo=s;return}if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}
- if(a.fila&&document.getElementById('auto').checked)ir(a.fila);cargar()}}).withFailureHandler(function(){}).ultimoAviso()}
-function resp(f,a){google.script.run.withSuccessHandler(function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cargar()}).aceptarPendiente(f,a)}
+function vigilar(){google.script.run.withSuccessHandler(function(s){ok();if(ultimo===null){ultimo=s;return}if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}
+ if(a.fila&&document.getElementById('auto').checked)ir(a.fila);cargar()}}).withFailureHandler(fallo).ultimoAviso()}
+function resp(f,a,t){if(!a&&t==='registro'&&!confirm('¿Rechazar? Si es un registro, se borra lo que escribió la página.'))return;google.script.run.withSuccessHandler(function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cargar()}).withFailureHandler(fallo).aceptarPendiente(f,a)}
 cargar();vigilar();setInterval(vigilar,4000);setInterval(cargar,60000);
 </script></body></html>`;
 

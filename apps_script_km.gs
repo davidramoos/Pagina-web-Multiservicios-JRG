@@ -785,7 +785,7 @@ function instalarConfirmacion() {                         // se ejecuta UNA vez 
   console.log('Activadores instalados: confirmación (al editar) y panel de pendientes (al abrir)');
 }
 function onOpen() {
-  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addItem('Autorizar el panel en esta cuenta (solo la primera vez)', 'autorizarPanel').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addToUi(); } catch (err) { console.error(err); }
+  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addItem('Autorizar el panel en esta cuenta (solo la primera vez)', 'autorizarPanel').addSeparator().addItem('Panel: mostrarlo SOLO cuando llegue algo', 'modoPanelAviso').addItem('Panel: mostrarlo siempre', 'modoPanelSiempre').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addToUi(); } catch (err) { console.error(err); }
 }
 
 function quitarAmarillo_(sh, filaTitulo) {                // quita el amarillo de las filas ya confirmadas del bloque que empieza en filaTitulo
@@ -950,7 +950,7 @@ function panelPendientes() {                               // menú JRG > Ver pe
   let cfg = {};
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SHEET_ID), sh = ss.getSheetByName(HOJA_CONTROL);
-    cfg = { app: urlApp_(), k: clavePanel_(), hoja: ss.getUrl().replace(/\/edit.*$/, '') + '/edit', gid: sh ? sh.getSheetId() : 0 };
+    cfg = { modo: modoPanel_(), app: urlApp_(), k: clavePanel_(), hoja: ss.getUrl().replace(/\/edit.*$/, '') + '/edit', gid: sh ? sh.getSheetId() : 0 };
   } catch (err) { console.error(err); }
   SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(PANEL_HTML_.replace('/*CFG*/{}', JSON.stringify(cfg))).setTitle('Pendientes de la página'));
 }
@@ -974,8 +974,41 @@ function panelWeb_(p) {
   return { ok: false, error: 'op' };
 }
 function alAbrirHoja() {                                   // activador INSTALABLE al abrir el Excel
-  try { panelPendientes(); if (pendientesWeb().length) irAlPendiente(); } catch (err) { console.error(err); }   // el panel se abre SIEMPRE: queda vigilando y te lleva a la placa en cuanto llega algo
+  try {
+    const hay = pendientesWeb().length;
+    if (modoPanel_() === 'aviso' && !hay) { vigia(); return; }        // nada pendiente: solo el cuadrito «Vigilando»; el panel sale cuando llegue algo
+    panelPendientes(); if (hay) irAlPendiente();
+  } catch (err) { console.error(err); }
 }
+/* ---------- Panel solo cuando llega algo (versión 23, 3-dic-2026) ----------
+   Google no deja que el servidor abra el panel por su cuenta: algo tiene que quedar abierto en el navegador escuchando.
+   En el modo «aviso» (el normal) lo que queda abierto es un cuadrito pequeño («Vigilando la página»). Cuando llega un
+   registro o un kilometraje, el cuadrito abre el panel completo y lleva a la placa; al aceptar/rechazar el último
+   pendiente, el panel se cierra solo y vuelve el cuadrito. Menú JRG para cambiar entre «solo cuando llegue algo» y «siempre». */
+function modoPanel_() { return PropertiesService.getDocumentProperties().getProperty('MODO_PANEL') || 'aviso'; }
+function modoPanelAviso() { PropertiesService.getDocumentProperties().setProperty('MODO_PANEL', 'aviso'); toast_('El panel saldrá solo cuando llegue un registro o un kilometraje', 6); if (!pendientesWeb().length) vigia(); }
+function modoPanelSiempre() { PropertiesService.getDocumentProperties().setProperty('MODO_PANEL', 'siempre'); panelPendientes(); }
+function vigia() {
+  SpreadsheetApp.getUi().showModelessDialog(HtmlService.createHtmlOutput(VIGIA_HTML_).setWidth(230).setHeight(48), 'JRG');
+}
+function abrirPorAviso(fila) {                             // lo llama el cuadrito cuando llega algo: abre el panel y lleva a la placa
+  panelPendientes(); if (fila) irAFila(fila); else irAlPendiente();
+}
+const VIGIA_HTML_ = `<!doctype html><html><head><base target="_top"><style>
+html,body{overflow:hidden}body{font-family:Arial,sans-serif;margin:0;padding:4px 8px;font-size:13px;color:#1b2a4a;white-space:nowrap}
+.p{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1e8e3e;margin-right:6px;animation:a 2s infinite}
+@keyframes a{50%{opacity:.3}}#e{color:#b3261e;font-size:12px}
+</style></head><body><span class="p"></span>Vigilando la página… <span id="e"></span>
+<script>
+var ultimo=null;
+function bip(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},350)}catch(e){}}
+function vigilar(){google.script.run.withSuccessHandler(function(s){document.getElementById('e').textContent='';
+ if(ultimo===null){ultimo=s;return}
+ if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}bip();
+  google.script.run.withSuccessHandler(function(){google.script.host.close()}).abrirPorAviso(a.fila||0)}
+ }).withFailureHandler(function(e){document.getElementById('e').textContent='(sin conexión)'}).ultimoAviso()}
+vigilar();setInterval(vigilar,4000);
+</script></body></html>`;
 const PANEL_HTML_ = `<!doctype html><html><head><base target="_top"><style>
 body{font-family:Arial,sans-serif;margin:10px;color:#1b2a4a;font-size:14px}
 h3{margin:0 0 6px;font-size:16px}.hint{color:#667;font-size:12px;margin:4px 0 10px}
@@ -1018,7 +1051,8 @@ function pintar(L){ok();
  var nuevos=[];if(vistos)L.forEach(function(p){if(!vistos[clave(p)])nuevos.push(p)});
  vistos={};L.forEach(function(p){vistos[clave(p)]=1});
  if(avK&&!vistos[avK]){avK='';document.getElementById('av').style.display='none'}
- if(!L.length){document.getElementById('av').style.display='none';document.getElementById('lista').innerHTML='<div id="vacio">No hay nada pendiente ✓</div>';return}
+ if(!L.length){document.getElementById('av').style.display='none';document.getElementById('lista').innerHTML='<div id="vacio">No hay nada pendiente ✓</div>';
+  if(cerrar&&CFG.modo==='aviso'&&!WEB){cerrar=false;google.script.run.withSuccessHandler(function(){google.script.host.close()}).vigia()}return}
  document.getElementById('lista').innerHTML=L.map(function(p){var n=nuevos.some(function(x){return clave(x)===clave(p)});
   return '<div class="it '+(p.tipo==='km'?'km':'reg')+(n?' nuevo':'')+'">'+
   '<div class="as">'+(p.tipo==='km'?'Nuevo kilometraje en la página':'Nuevo registro en la página')+'</div>'+
@@ -1034,7 +1068,8 @@ function ir(f){if(WEB){irWeb(f);return}llamar('irAFila',[f],function(){},functio
 var ultimo=null;
 function vigilar(){llamar('ultimoAviso',[],function(s){ok();if(ultimo===null){ultimo=s;return}if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}
  if(a.fila&&document.getElementById('auto').checked)ir(a.fila);cargar()}},fallo)}
-function resp(f,a,t){if(!a&&t==='registro'&&!confirm('¿Rechazar? Si es un registro, se borra lo que escribió la página.'))return;llamar('aceptarPendiente',[f,a],function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cargar()},fallo)}
+var cerrar=false;
+function resp(f,a,t){if(!a&&t==='registro'&&!confirm('¿Rechazar? Si es un registro, se borra lo que escribió la página.'))return;llamar('aceptarPendiente',[f,a],function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cerrar=true;cargar()},fallo)}
 cargar();vigilar();setInterval(vigilar,4000);setInterval(cargar,60000);
 </script></body></html>`;
 

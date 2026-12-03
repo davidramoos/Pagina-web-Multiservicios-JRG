@@ -81,19 +81,28 @@ CHK.placa=()=>{const pl=$('#g_placa').value.toUpperCase().replace(/[^A-Z0-9]/g,'
  if(S.placa!==pl){S.placa=pl;S.exist=null;JRG.consultar(pl).then(r=>{if(S.placa===pl&&r&&r.ok&&(r.encontrado||r.registrada))S.exist=r}).catch(()=>{})}};
 /* --- primera vez: vehículo (marca, modelo, tipo y motor) --- */
 HTML.veh=()=>{const ks=Object.keys(VEH).sort((a,b)=>isMoto(a)-isMoto(b)||a.localeCompare(b,'es'));
- return`<h2 class="gt">¿Qué vehículo es?</h2><label for="g_marca">Marca</label><select id="g_marca"><option value="">Elige la marca…</option>${ks.map(k=>`<option${k===S.marca?' selected':''}>${esc(k)}</option>`).join('')}</select><label for="g_modelo">Modelo</label><select id="g_modelo"></select><div id="g_cls"></div><div id="g_mot"></div>`};
-function modelos(){const k=S.marca;$('#g_modelo').innerHTML=k?'<option value="">Elige el modelo…</option>'+Object.keys(VEH[k]).map(x=>`<option${x===S.modelo?' selected':''}>${esc(x)}</option>`).join(''):'<option value="">Primero elige la marca</option>'}
+ // 3-dic-2026: marca y modelo con la MISMA barra de opciones del cotizador (se toca para ver la lista y, si se quiere, se escribe para filtrarla); el cliente solo elige de la lista
+ return`<h2 class="gt">¿Qué vehículo es?</h2><label for="g_marca">Marca</label><div class="gcb"><input id="g_marca" autocomplete="off" placeholder="Toca y elige: Chevrolet, Renault…" value="${esc(S.marca||'')}"></div><label for="g_modelo">Modelo</label><div class="gcb"><input id="g_modelo" autocomplete="off" placeholder="${S.marca?'Toca y elige el modelo':'Primero elige la marca'}" value="${esc(S.modelo||'')}"></div><div id="g_cls"></div><div id="g_mot"></div>`};
+const sinT=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const marcasG=()=>Object.keys(VEH).sort((a,b)=>isMoto(a)-isMoto(b)||a.localeCompare(b,'es'));
+const exacto=(v,l)=>l.find(o=>sinT(o)===sinT(v))||'';
+// Lista desplegable igual a la del cotizador (js/cotizador.js → combo): muestra todas las opciones al tocar y filtra lo que se escriba
+function gcombo(inp,opts,pick){const box=document.createElement('div');box.className='cb';inp.parentNode.style.position='relative';inp.parentNode.append(box);
+ const draw=()=>{const q=sinT(inp.value),todas=opts(),l=todas.filter(o=>!q||sinT(o).includes(q)||exacto(inp.value,todas));box.innerHTML=l.map(o=>`<button type="button">${esc(o)}</button>`).join('')||(todas.length?'<em>Sin resultados. Borra y toca de nuevo para ver la lista.</em>':'<em>Primero elige la marca.</em>');box.classList.add('on')};
+ inp.addEventListener('focus',draw);inp.addEventListener('click',draw);inp.addEventListener('input',()=>{draw();pick(false)});
+ box.onmousedown=e=>{const bt=e.target.closest('button');if(!bt)return;e.preventDefault();inp.value=bt.textContent;box.classList.remove('on');pick(true)};
+ inp.addEventListener('blur',()=>setTimeout(()=>box.classList.remove('on'),150))}
 function datosVeh(){const k=S.marca,m=S.modelo;if(!k||!m){$('#g_cls').innerHTML='';$('#g_mot').innerHTML='';return}
  const R=REFV[k+'|'+m];S.clase=claseDe(k,m);S.fuel=esDiesel(k,m)?'d':'g';S.motor=null;S.cant=q4((R&&R.cu)||VEH[k][m]||4);S.fKey='';pintaCls()}
 function pintaCls(){const k=S.marca,m=S.modelo,c=S.clase,ch=(v,t)=>`<button type="button" class="chip${c===v?' on':''}" data-c="${v}">${t}</button>`;
  $('#g_cls').innerHTML=isMoto(k)?'':`<label>Tipo de vehículo</label><div class="chips">${ch('carro','Carro o taxi')}${ch('camioneta','Camioneta')}${ch('camion','Camión')}</div>`+(c==='camioneta'||c==='camion'?`<label>Combustible</label><div class="chips"><button type="button" class="chip${S.fuel==='d'?' on':''}" data-f="d">Diésel</button><button type="button" class="chip${S.fuel==='g'?' on':''}" data-f="g">Gasolina</button></div>`:'');
  const mt=MOT[k+'|'+m];$('#g_mot').innerHTML=mt?`<label>Motor <small style="font-weight:400">(cambia la cantidad de aceite)</small></label><div class="chips">${mt.map((x,i)=>`<button type="button" class="chip${S.motor===x?' on':''}" data-m="${i}">${esc(x.n)}</button>`).join('')}<button type="button" class="chip${S.motor===null?' on':''}" data-m="-1">No sé / otro</button></div>`:''}
-ON.veh=()=>{modelos();if(S.marca&&S.modelo)pintaCls();
- $('#g_marca').onchange=e=>{S.marca=e.target.value;S.modelo='';modelos();datosVeh()};
- $('#g_modelo').onchange=e=>{S.modelo=e.target.value;datosVeh()};
+ON.veh=()=>{if(S.marca&&S.modelo)pintaCls();
+ gcombo($('#g_marca'),marcasG,fin=>{const k=exacto($('#g_marca').value,marcasG());if(k!==S.marca){S.marca=k;S.modelo='';$('#g_modelo').value='';$('#g_modelo').placeholder=k?'Toca y elige el modelo':'Primero elige la marca';datosVeh()}if(fin&&k)setTimeout(()=>$('#g_modelo').focus(),50)});
+ gcombo($('#g_modelo'),()=>S.marca?Object.keys(VEH[S.marca]):[],()=>{const m=S.marca?exacto($('#g_modelo').value,Object.keys(VEH[S.marca])):'';if(m!==S.modelo){S.modelo=m;datosVeh()}});
  $('#g_cls').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c){S.clase=b.dataset.c;S.fuel=S.clase==='carro'?'g':S.clase==='camion'?'d':S.fuel}else S.fuel=b.dataset.f;S.fKey='';pintaCls()};
  $('#g_mot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.m,R=REFV[S.marca+'|'+S.modelo];S.motor=i<0?null:MOT[S.marca+'|'+S.modelo][i];S.cant=q4(S.motor?S.motor.q:((R&&R.cu)||VEH[S.marca][S.modelo]||4));pintaCls()}};
-CHK.veh=()=>{if(!S.marca)return'Elige la marca de tu vehículo.';if(!S.modelo)return'Elige el modelo de tu vehículo.'};
+CHK.veh=()=>{if(!S.marca)return'Toca la casilla de la marca y elige tu marca de la lista.';if(!S.modelo)return'Toca la casilla del modelo y elige tu modelo de la lista.'};
 /* --- primera vez: ¿qué se hizo? --- */
 HTML.hizo=()=>`<h2 class="gt">¿Qué hicimos hoy?</h2><div class="gbig"><button type="button" class="ropt${S.hizo==='aceite'?' sel':''}" data-h="aceite"><b>Cambio de aceite</b><span>Con el aceite y los filtros del taller.</span></button><button type="button" class="ropt${S.hizo==='mano'?' sel':''}" data-h="mano"><b>Solo mano de obra</b><span>Traje mi propio aceite o repuestos. Queda anotado y no cuenta como cambio.</span></button></div>`;
 ON.hizo=()=>{$$('#gs [data-h]').forEach(b=>b.onclick=()=>{S.hizo=b.dataset.h;$$('#gs [data-h]').forEach(x=>x.classList.toggle('sel',x===b))})};

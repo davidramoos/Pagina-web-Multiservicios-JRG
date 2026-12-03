@@ -1,3 +1,6 @@
+/* 3-dic-2026: si el celular muestra una copia VIEJA de la página (con el formulario de registro escrito a mano), se recarga sola
+   con la versión nueva (registro paso a paso con listas). Solo una vez por sesión para no quedar en un ciclo. */
+document.addEventListener('DOMContentLoaded',function(){try{if(document.getElementById('rv')&&!document.getElementById('g_tj')&&!sessionStorage.getItem('jrgNueva')){sessionStorage.setItem('jrgNueva','1');location.replace('/registro/?nueva='+Date.now())}}catch(e){}});
 /* ===== Utilidades compartidas: WhatsApp, pedido, descuento, ilustraciones ===== */
 // Atajos para no escribir document.querySelector a cada rato: $ trae uno, $$ trae todos como lista
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];

@@ -1,4 +1,7 @@
 (function(){
+/* 3-dic-2026: si el celular muestra una copia VIEJA de la página (con el formulario de registro escrito a mano), se recarga sola
+   con la versión nueva (registro paso a paso con listas). Solo una vez por sesión para no quedar en un ciclo. */
+try{if(document.getElementById('rv')&&!document.getElementById('g_tj')&&!sessionStorage.getItem('jrgNueva')){sessionStorage.setItem('jrgNueva','1');location.replace('/registro/?nueva='+Date.now())}}catch(e){}
 if($('#rv')){   // formulario viejo: solo existe en las páginas antiguas del servidor; el registro nuevo es js/guiado.js
 /* ---------- Formulario: registrar mi vehículo ---------- */
 // Mensajes de error del formulario de registro

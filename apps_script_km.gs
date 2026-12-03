@@ -74,6 +74,8 @@ function doGet(e) {
     if (p.action === 'kmpend') return json_(kmPendiente_(p.placa));
     if (p.action === 'citas') return json_(citas_(p.desde, p.hasta));
     if (p.action === 'ping') return json_(ping_());
+    if (p.action === 'hola') return json_({ ok: true });            // la página lo llama al abrir el registro: «despierta» el script para que la búsqueda salga rápida
+    if (p.action === 'panel') return json_(panelWeb_(p));           // el panel del Excel cuando la cuenta abierta no ha dado permiso (versión 21)
     return json_({ ok: true, servicio: 'JRG' });
   } catch (err) { console.error(err); return json_({ ok: false, error: 'error' }); }
 }
@@ -140,6 +142,33 @@ function colA_() {
   _COLA = { sh: sh, A: last < 2 ? [] : sh.getRange(2, 1, last - 1, 1).getDisplayValues().map(r => String(r[0]).trim()) };
   return _COLA;
 }
+/* ---------- Búsqueda RÁPIDA de una placa (versión 21, 2-dic-2026) ----------
+   Antes se leía TODA la columna A de CONTROL 2026 (casi 20.000 filas) en cada consulta: tardaba ~15 s.
+   Ahora se usa el buscador de Sheets (TextFinder), que encuentra la placa sin traer la hoja, y solo se leen
+   las filas de su bloque. Misma regla de bloques de siempre: el bloque termina donde empieza el siguiente vehículo. */
+let _SHC = null, _BLQ = {};
+function hojaCtl_() { if (!_SHC) _SHC = SpreadsheetApp.openById(SHEET_ID).getSheetByName(HOJA_CONTROL); return _SHC; }
+function rxPlaca_(placa) { return '(^|[^A-Za-z0-9])' + placa.slice(0, 3) + '[\\s-]?' + placa.slice(3) + '([^A-Za-z0-9]|$)'; }
+function iniciosPlaca_(sh, placa) {                     // filas (1, 2, 3…) donde empieza un bloque de esa placa, en orden
+  const last = sh.getLastRow(); if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 1).createTextFinder(rxPlaca_(placa)).useRegularExpression(true).matchCase(false).findAll()
+    .map(r => ({ f: r.getRow(), t: String(r.getDisplayValue()).trim() }))
+    .filter(x => x.t && !esCel_(x.t) && extraerPlaca_(x.t) === placa).map(x => x.f).sort((a, b) => a - b);
+}
+function leerBloque_(sh, fila0) {                        // columnas A..L del bloque que empieza en fila0 (hasta el siguiente vehículo)
+  const last = sh.getLastRow(); let n = 60;
+  for (;;) {
+    const cnt = Math.max(1, Math.min(n, last - fila0 + 1)), V = sh.getRange(fila0, 1, cnt, COL_WEB).getDisplayValues();
+    for (let i = 1; i < V.length; i++) { const a = String(V[i][0]).trim(); if (a && !esCel_(a)) return V.slice(0, i); }
+    if (fila0 + cnt - 1 >= last) return V;
+    n *= 4;
+  }
+}
+function bloquesV_(placa) {                              // [{fila0, V}] de todos los bloques de esa placa (se recuerda durante la misma consulta)
+  if (_BLQ[placa]) return _BLQ[placa];
+  const sh = hojaCtl_(); if (!sh) return [];
+  return (_BLQ[placa] = iniciosPlaca_(sh, placa).map(f => ({ fila0: f, V: leerBloque_(sh, f) })));
+}
 
 /* ---------- Hoja REGISTRO WEB ---------- */
 function hojaReg_(crear) {
@@ -187,8 +216,13 @@ function placasPorCel_(cel, excepto) {                   // otros vehículos reg
   const out = [], vistos = {}; vistos[excepto] = 1;
   const add = (p, v) => { if (p && !vistos[p] && out.length < 30) { vistos[p] = 1; out.push({ placa: p, vehiculo: v }); } };
   filasReg_(hojaReg_(false)).forEach(v => { if (String(v[C.cel - 1]).replace(/\D/g, '') === cel) add(normPlaca_(v[C.placa - 1]), [v[C.marca - 1], v[C.modelo - 1], v[C.anio - 1]].join(' ').replace(/\s+/g, ' ').trim()); });
-  { const A = colA_().A; let t = '';
-    A.forEach(a => { if (a && !esCel_(a)) t = a; else { const m = RX_CELNUM.exec(a); if (m && m[1] === cel && t) add(extraerPlaca_(t), t.replace(/[\s-]*[A-Za-z]{3}[\s-]?\d{2}[A-Za-z0-9]\s*$/, '').trim()); } });
+  { const sh = hojaCtl_(), last = sh ? sh.getLastRow() : 0;            // TextFinder: busca el celular sin leer toda la hoja
+    if (last >= 2) sh.getRange(2, 1, last - 1, 1).createTextFinder(cel).findAll().forEach(r => {
+      const m = RX_CELNUM.exec(String(r.getDisplayValue()).trim()); if (!m || m[1] !== cel) return;
+      const f = r.getRow(), i0 = Math.max(2, f - 60); if (f <= i0) return;
+      const A = sh.getRange(i0, 1, f - i0, 1).getDisplayValues();
+      for (let i = A.length - 1; i >= 0; i--) { const t = String(A[i][0]).trim(); if (t && !esCel_(t)) { add(extraerPlaca_(t), t.replace(/[\s-]*[A-Za-z]{3}[\s-]?\d{2}[A-Za-z0-9]\s*$/, '').trim()); break; } }
+    });
   }
   return out;
 }
@@ -196,12 +230,7 @@ function pagina_(msg) {
   return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial,sans-serif;text-align:center;padding:48px 20px;color:#0A2A66"><h2>' + NOMBRE_NEGOCIO + '</h2><p style="font-size:1.1rem">' + msg + '</p></body>').setTitle(NOMBRE_NEGOCIO);
 }
 function celDeControl_(placa) {                          // celular de la fila "CEL ..." del bloque de esa placa (solo para verificar, nunca se devuelve completo)
-  const A = colA_().A; let dentro = false;
-  for (let i = 0; i < A.length; i++) {
-    const a = A[i];
-    if (a && !esCel_(a)) dentro = extraerPlaca_(a) === placa;
-    else if (dentro) { const m = RX_CELNUM.exec(a); if (m) return m[1]; }
-  }
+  for (const b of bloquesV_(placa)) for (let i = 1; i < b.V.length; i++) { const m = RX_CELNUM.exec(String(b.V[i][0]).trim()); if (m) return m[1]; }
   return '';
 }
 
@@ -221,18 +250,8 @@ function parseBloque_(titulo, vals) {                    // función pura: se pu
   });
   return { titulo: titulo, placa: extraerPlaca_(titulo), cambios: cambios };
 }
-function bloquesDe_(placa) {
-  const c = colA_(), sh = c.sh, A = c.A;
-  if (!sh || !A.length) return [];
-  const inicios = [];
-  for (let i = 0; i < A.length; i++) { const a = A[i]; if (a && !esCel_(a)) inicios.push({ i: i, t: a }); }
-  const out = [];
-  inicios.forEach((s, n) => {
-    if (extraerPlaca_(s.t) !== placa) return;
-    const fin = n + 1 < inicios.length ? inicios[n + 1].i : A.length;
-    out.push(parseBloque_(s.t, sh.getRange(2 + s.i, 1, fin - s.i, COL_WEB).getDisplayValues())); // solo ese bloque (A..L: la L marca lo pendiente de la web)
-  });
-  return out;
+function bloquesDe_(placa) {                             // solo los bloques de esa placa (A..L: la L marca lo pendiente de la web)
+  return bloquesV_(placa).map(b => parseBloque_(String(b.V[0][0]).trim(), b.V));
 }
 
 /* ---------- buscar ---------- */
@@ -264,6 +283,7 @@ function buscar_(placaRaw, celRaw) {
     res = cambios.length ? { ok: true, encontrado: true, placa: placa, vehiculo: vehiculo, cambios: cambios, contacto: contacto, sinCel: contacto.sinCel }
                          : { ok: true, encontrado: false, registrada: true, vehiculo: vehiculo, sinCel: contacto.sinCel };
   }
+  res.kmp = kmpDe_(placa);                                // el km pendiente va en la misma respuesta: la página ya no hace una segunda consulta (versión 21)
   cache.put('p_' + placa, JSON.stringify(res), 120);
   return conCelular_(res, placa, celRaw);
 }
@@ -317,13 +337,11 @@ function registrar_(d) {
 
 /* ---------- Bloques de CONTROL 2026: leer, hallar hueco libre, escribir celular y correo ---------- */
 function bloque_(placa) {                                // {sh, s, f, V, fila0} del ÚLTIMO bloque de esa placa o null. V = columnas A..L de sus filas
-  _COLA = null;
-  const c = colA_(), sh = c.sh, A = c.A; if (!sh || !A.length) return null;
-  const ini = []; for (let i = 0; i < A.length; i++) { const a = A[i]; if (a && !esCel_(a)) ini.push(i); }
-  let b = -1; ini.forEach((x, n) => { if (extraerPlaca_(A[x]) === placa) b = n; });
-  if (b < 0) return null;
-  const s = ini[b], f = b + 1 < ini.length ? ini[b + 1] : A.length;
-  return { sh: sh, s: s, f: f, fila0: 2 + s, V: sh.getRange(2 + s, 1, f - s, COL_WEB).getDisplayValues() };
+  _COLA = null; _BLQ = {};                               // siempre leído de nuevo: se usa para escribir
+  const sh = hojaCtl_(); if (!sh) return null;
+  const ini = iniciosPlaca_(sh, placa); if (!ini.length) return null;
+  const f0 = ini[ini.length - 1], V = leerBloque_(sh, f0);
+  return { sh: sh, s: f0 - 2, f: f0 - 2 + V.length, fila0: f0, V: V };
 }
 const RX_CORREO_FILA = /^(?:CORREO|E-?MAIL)(?![A-Z])/i;
 const RX_MANO = /MANO\s+DE\s+OBRA/i;
@@ -344,7 +362,7 @@ function ponerCel_(placa, cel, nombre) {                 // escribe el celular q
   if (ci >= 0) { const m = RX_CELNUM.exec(String(bl.V[ci][0]).trim()); if (m) return m[1] === cel ? 'igual' : 'distinto'; }
   const fila = ci >= 0 ? bl.fila0 + ci : (bl.sh.insertRowAfter(bl.fila0), bl.fila0 + 1);
   const rg = bl.sh.getRange(fila, 1); rg.setNumberFormat('@'); rg.setValue('CEL ' + cel + (nombre ? ' - ' + nombre : ''));
-  _COLA = null; return 'puesto';
+  _COLA = null; _BLQ = {}; return 'puesto';
 }
 function ponerCorreo_(placa, correo) {                    // el correo va en la fila de ABAJO del celular: «CORREO nombre@gmail.com». Si ya había uno, lo reemplaza
   const bl = bloque_(placa); if (!bl || !validarCorreo_(correo)) return false;
@@ -356,14 +374,12 @@ function ponerCorreo_(placa, correo) {                    // el correo va en la 
     else { const t = ci + 1; if (t < bl.V.length && vacia_(bl.V[t])) fila = bl.fila0 + t; else { bl.sh.insertRowAfter(bl.fila0 + ci); fila = bl.fila0 + ci + 1; } }   // la fila de abajo del celular: si está libre se usa; si tiene un cambio, se inserta una fila propia para el correo
   }
   const rg = bl.sh.getRange(fila, 1); rg.setNumberFormat('@'); rg.setValue('CORREO ' + correo);
-  _COLA = null; CacheService.getScriptCache().remove('p_' + placa); return true;
+  _COLA = null; _BLQ = {}; CacheService.getScriptCache().remove('p_' + placa); return true;
 }
 function correoDeControl_(placa) {                        // correo de la fila «CORREO …» del bloque de esa placa ('' si no hay)
-  const A = colA_().A; let dentro = false;
-  for (let i = 0; i < A.length; i++) {
-    const a = A[i];
-    if (a && !esCel_(a)) dentro = extraerPlaca_(a) === placa;
-    else if (dentro && RX_CORREO_FILA.test(a)) { const m = /([^\s@]+@[^\s@]+\.[^\s@]{2,})/.exec(a); if (m) return m[1].toLowerCase(); }
+  for (const b of bloquesV_(placa)) for (let i = 1; i < b.V.length; i++) {
+    const a = String(b.V[i][0]).trim();
+    if (RX_CORREO_FILA.test(a)) { const m = /([^\s@]+@[^\s@]+\.[^\s@]{2,})/.exec(a); if (m) return m[1].toLowerCase(); }
   }
   return '';
 }
@@ -373,12 +389,19 @@ function colsPromo_(o) {                                  // cada cuántos cambi
   if (!c) { const t = sinTildes_(o.tipo).toLowerCase(); c = /moto/.test(t) ? 'moto' : /camioneta/.test(t) ? 'camioneta' : /camion/.test(t) ? 'camion' : 'carro'; }
   return COLS_PROMO[c] || 0;
 }
+function colFinal_() {                                    // solo el FINAL de la columna A (la placa nueva va debajo del último vehículo): rápido. A[i] = fila 2 + i, como colA_()
+  const sh = hojaCtl_(), last = sh ? sh.getLastRow() : 0; if (last < 2) return colA_();
+  const ini = Math.max(2, last - 400), B = sh.getRange(ini, 1, last - ini + 1, 1).getDisplayValues().map(r => String(r[0]).trim());
+  if (!B.some(a => a && !esCel_(a))) return colA_();
+  const A = new Array(ini - 2).fill('').concat(B);
+  return { sh: sh, A: A };
+}
 function escribirControl_(o) {                           // {estado:'ok'|'duplicado'|'no', nuevo, promo, valor}
   try {
     const verde = '#fff2cc', mano = !!o.mano;
     let bl = bloque_(o.placa);
     if (!bl) {                                           // ---- placa nueva: bloque al final de la hoja ----
-      const c = colA_(), sh = c.sh, A = c.A; if (!sh) return { estado: 'no' };
+      const c = colFinal_(), sh = c.sh, A = c.A; if (!sh) return { estado: 'no' };
       if (sh.getMaxColumns() < COL_WEB) sh.insertColumnsAfter(sh.getMaxColumns(), COL_WEB - sh.getMaxColumns());
       const inicios = []; for (let i = 0; i < A.length; i++) { const a = A[i]; if (a && !esCel_(a)) inicios.push(i); }
       const lastA = (() => { for (let i = A.length - 1; i >= 0; i--) if (A[i]) return 2 + i; return 1; })(), lastV = inicios.length ? 2 + inicios[inicios.length - 1] : 1;
@@ -391,7 +414,7 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
       sh.getRange(fila, 7).setValue(o.f).setNumberFormat('dd/MM/yy'); if (o.cant !== '') sh.getRange(fila, 6).setNumberFormat('# ?/?');
       sh.getRange(fila + 1, 1).setValue('CEL ' + o.cel + (o.nombre ? ' - ' + o.nombre : ''));
       if (o.correo) sh.getRange(fila + 2, 1).setValue('CORREO ' + o.correo);
-      _COLA = null; return { estado: 'ok', nuevo: true, promo: false, valor: o.valor, fila: fila };
+      _COLA = null; _BLQ = {}; return { estado: 'ok', nuevo: true, promo: false, valor: o.valor, fila: fila };
     }
     // ---- placa que ya está: se usa el espacio de su propio bloque ----
     const sh = bl.sh, celCtl = (() => { for (const r of bl.V) { const a = String(r[0]).trim(); if (esCel_(a)) { const m = RX_CELNUM.exec(a); if (m) return m[1]; } } return ''; })();
@@ -408,7 +431,7 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
       MARCA_WEB + (distinto ? ' · CEL DIFERENTE' : '') + (mano ? ' · MANO DE OBRA (no cuenta como cambio)' : '') + (promo ? ' · PROMO 50 %' : '')]]);
     sh.getRange(fila, 7).setValue(o.f).setNumberFormat('dd/MM/yy'); if (o.cant !== '') sh.getRange(fila, 6).setNumberFormat('# ?/?');
     if (promo) sh.getRange(fila, 5).setBackground('#e06666').setFontColor('#ffffff').setFontWeight('bold');   // celda roja «PROMOCIÓN APLICADA»
-    _COLA = null;
+    _COLA = null; _BLQ = {};
     if (!celCtl) ponerCel_(o.placa, o.cel, o.nombre);        // «a clientes que no hayan registrado el celular»: queda como dato faltante ya registrado
     if (o.correo) ponerCorreo_(o.placa, o.correo);
     return { estado: 'ok', nuevo: false, promo: promo, valor: valor, fila: fila };
@@ -794,15 +817,15 @@ function enlaceFila_(placa) {                              // enlace que abre CO
 }
 function pendientesWeb() {                                 // lista de lo que está pendiente en CONTROL 2026 (columna L), lo más reciente primero
   const sh = hojaControlActiva_().getSheetByName(HOJA_CONTROL), last = sh.getLastRow(); if (last < 2) return [];
-  const A = sh.getRange(2, 1, last - 1, 1).getDisplayValues(), L = sh.getRange(2, COL_WEB, last - 1, 1).getDisplayValues(), out = [];
-  let titulo = '';
-  for (let i = 0; i < A.length; i++) {
-    const a = String(A[i][0]).trim(); if (a && !esCel_(a)) titulo = a;
-    const l = String(L[i][0]).trim(); if (!/^PENDIENTE/i.test(l)) continue;
+  const out = [];                                          // TextFinder en la columna L: no lee toda la hoja (versión 21)
+  sh.getRange(2, COL_WEB, last - 1, 1).createTextFinder('^\\s*PENDIENTE').useRegularExpression(true).matchCase(false).findAll().forEach(r => {
+    const fila = r.getRow(), l = String(r.getDisplayValue()).trim(), i0 = Math.max(2, fila - 60);
+    const A = sh.getRange(i0, 1, fila - i0 + 1, 1).getDisplayValues(); let titulo = '';
+    for (let i = A.length - 1; i >= 0; i--) { const a = String(A[i][0]).trim(); if (a && !esCel_(a)) { titulo = a; break; } }
     const km = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2}\/\d{2}\/\d{2}))?/i.exec(l);
-    out.push({ fila: i + 2, tipo: km ? 'km' : 'registro', placa: extraerPlaca_(titulo) || '', vehiculo: titulo, km: km ? km[1] : '', fecha: km && km[2] ? km[2] : '', marca: l });
-  }
-  out.reverse();                                           // los bloques nuevos van al final de la hoja: así salen primero
+    out.push({ fila: fila, tipo: km ? 'km' : 'registro', placa: extraerPlaca_(titulo) || '', vehiculo: titulo, km: km ? km[1] : '', fecha: km && km[2] ? km[2] : '', marca: l });
+  });
+  out.sort((a, b) => b.fila - a.fila);                                           // los bloques nuevos van al final de la hoja: así salen primero
   out.slice(0, 15).forEach(p => { try { p.det = detallePend_(sh, p); } catch (err) { p.det = []; } });   // lo mismo que dice el correo
   return out;
 }
@@ -924,7 +947,31 @@ function responderCorreo(d) {                              // botón de la pági
   } finally { lock.releaseLock(); }
 }
 function panelPendientes() {                               // menú JRG > Ver pendientes de la página
-  SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(PANEL_HTML_).setTitle('Pendientes de la página'));
+  let cfg = {};
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SHEET_ID), sh = ss.getSheetByName(HOJA_CONTROL);
+    cfg = { app: urlApp_(), k: clavePanel_(), hoja: ss.getUrl().replace(/\/edit.*$/, '') + '/edit', gid: sh ? sh.getSheetId() : 0 };
+  } catch (err) { console.error(err); }
+  SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(PANEL_HTML_.replace('/*CFG*/{}', JSON.stringify(cfg))).setTitle('Pendientes de la página'));
+}
+/* ---------- Panel SIN permiso de la cuenta (versión 21, 2-dic-2026) ----------
+   Si la cuenta de Google que tiene abierto el Excel (p. ej. la del local) no ha dado el permiso, google.script.run falla
+   («Se necesita autorización»). Entonces el panel pide lo mismo a la aplicación web (corre como el dueño del script),
+   con una clave que solo va dentro del panel, y lleva a la fila cambiando la dirección de la hoja (#gid=…&range=A…),
+   que Sheets entiende sin recargar. Así funciona en cualquier cuenta que pueda editar el Excel. */
+const URL_APP = 'https://script.google.com/macros/s/AKfycbxQF2d3CUIfk1kc0auwWs4HdXfrYBB0uc_MXoq7InF-TLc4YOrCHe50rXpT-zEvceK-/exec';   // la misma de js/config.js (es pública)
+function urlApp_() { try { const u = ScriptApp.getService().getUrl(); if (u && /\/exec$/.test(u)) return u; } catch (err) { } return URL_APP; }
+function clavePanel_() { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('panel-jrg', secreto_())).replace(/=+$/, '').slice(0, 40); }
+function panelWeb_(p) {
+  if (String(p.k || '') !== clavePanel_()) return { ok: false, error: 'clave' };
+  if (p.op === 'aviso') return { ok: true, r: ultimoAviso() };
+  if (p.op === 'lista') return { ok: true, r: pendientesWeb() };
+  if (p.op === 'resp') {
+    const lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try { return { ok: true, r: responderPendiente_(SpreadsheetApp.openById(SHEET_ID).getSheetByName(HOJA_CONTROL), parseInt(p.f, 10), p.a === '1') }; }
+    finally { lock.releaseLock(); }
+  }
+  return { ok: false, error: 'op' };
 }
 function alAbrirHoja() {                                   // activador INSTALABLE al abrir el Excel
   try { panelPendientes(); if (pendientesWeb().length) irAlPendiente(); } catch (err) { console.error(err); }   // el panel se abre SIEMPRE: queda vigilando y te lleva a la placa en cuanto llega algo
@@ -950,7 +997,16 @@ button.ok{background:#1e8e3e}button.no{background:#b3261e}
 <p class="hint">Deja este panel abierto: en cuanto un cliente registra su vehículo o su kilometraje en la página, el Excel te lleva solo a esa placa (revisa cada 4 segundos). <span id="hora"></span></p>
 <div id="err"></div><div id="av"></div><div id="lista">Cargando…</div>
 <script>
-var vistos=null,avK='';
+var CFG=/*CFG*/{},WEB=false,vistos=null,avK='';
+function web(op,q,ok,ko){if(!CFG.app||!CFG.k){ko(new Error('Se necesita autorización'));return}
+ fetch(CFG.app+'?action=panel&op='+op+'&k='+encodeURIComponent(CFG.k)+(q||'')).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'error');ok(j.r)}).catch(ko)}
+function llamar(fn,args,ok,ko){
+ if(WEB){var op={pendientesWeb:'lista',ultimoAviso:'aviso',aceptarPendiente:'resp'}[fn];if(!op){ko(new Error('web'));return}
+  web(op,op==='resp'?'&f='+args[0]+'&a='+(args[1]?1:0):'',ok,ko);return}
+ var r=google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){
+  if(/autoriz|authoriz|permis|PERMISSION/i.test(String(e&&e.message||e))&&CFG.app){WEB=true;llamar(fn,args,ok,ko)}else ko(e)});
+ r[fn].apply(r,args)}
+function irWeb(f){var u=CFG.hoja+'?gid='+CFG.gid+'#gid='+CFG.gid+'&range=A'+f+':L'+f;try{window.top.location.href=u}catch(e){window.open(u,'_top')}}
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function clave(p){return p.fila+'|'+p.marca}
 function bip(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},350)}catch(e){}}
@@ -973,12 +1029,12 @@ function pintar(L){ok();
   avK=clave(p);av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro');
   if(document.getElementById('auto').checked)ir(p.fila)}
 }
-function cargar(){google.script.run.withSuccessHandler(pintar).withFailureHandler(fallo).pendientesWeb()}
-function ir(f){google.script.run.withFailureHandler(fallo).irAFila(f)}
+function cargar(){llamar('pendientesWeb',[],pintar,fallo)}
+function ir(f){if(WEB){irWeb(f);return}llamar('irAFila',[f],function(){},function(e){if(CFG.hoja){WEB=true;irWeb(f)}else fallo(e)})}
 var ultimo=null;
-function vigilar(){google.script.run.withSuccessHandler(function(s){ok();if(ultimo===null){ultimo=s;return}if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}
- if(a.fila&&document.getElementById('auto').checked)ir(a.fila);cargar()}}).withFailureHandler(fallo).ultimoAviso()}
-function resp(f,a,t){if(!a&&t==='registro'&&!confirm('¿Rechazar? Si es un registro, se borra lo que escribió la página.'))return;google.script.run.withSuccessHandler(function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cargar()}).withFailureHandler(fallo).aceptarPendiente(f,a)}
+function vigilar(){llamar('ultimoAviso',[],function(s){ok();if(ultimo===null){ultimo=s;return}if(s&&s!==ultimo){ultimo=s;var a={};try{a=JSON.parse(s)}catch(e){}
+ if(a.fila&&document.getElementById('auto').checked)ir(a.fila);cargar()}},fallo)}
+function resp(f,a,t){if(!a&&t==='registro'&&!confirm('¿Rechazar? Si es un registro, se borra lo que escribió la página.'))return;llamar('aceptarPendiente',[f,a],function(r){if(r&&!r.ok&&r.msg)alert(r.msg);cargar()},fallo)}
 cargar();vigilar();setInterval(vigilar,4000);setInterval(cargar,60000);
 </script></body></html>`;
 
@@ -1024,11 +1080,19 @@ function registrarKm_(d) {
     const fila = filaPendKm_(bl) || filaLibre_(bl), rg = bl.sh.getRange(fila, 1, 1, COL_WEB);
     if (!filaPendKm_(bl)) { rg.clearContent(); }
     rg.setBackground('#fff2cc'); bl.sh.getRange(fila, COL_WEB).setValue(marca);
-    _COLA = null; cache.remove('p_' + placa);
+    _COLA = null; _BLQ = {}; cache.remove('p_' + placa);
     marcarAviso_('km', placa, fila);                        // el panel del Excel lo ve en segundos y te lleva a la fila
     avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + '\nKilometraje informado: ' + miles_(km) + ' km' + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, celular: celRes };
   } finally { lock.releaseLock(); }
+}
+function kmpDe_(placa) {                                  // igual que kmPendiente_ pero con los bloques ya leídos en esta consulta
+  const B = bloquesV_(placa), b = B.length ? B[B.length - 1] : null; if (!b) return { ok: true, km: null };
+  for (let i = b.V.length - 1; i >= 0; i--) {
+    const m = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2})\/(\d{2})\/(\d{2}))?/i.exec(String(b.V[i][COL_WEB - 1]).trim());
+    if (m) return { ok: true, km: parseInt(m[1].replace(/\./g, ''), 10) || null, f: m[2] ? '20' + m[4] + '-' + m[3] + '-' + m[2] : '' };
+  }
+  return { ok: true, km: null };
 }
 function kmPendiente_(placaRaw) {                        // último km PENDIENTE de la placa (sin datos personales), leído de CONTROL 2026
   const placa = normPlaca_(placaRaw);

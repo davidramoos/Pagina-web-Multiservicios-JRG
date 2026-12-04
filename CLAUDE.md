@@ -215,3 +215,7 @@ Apps Script (Google) con acciones `buscar`, `kmpend`, `baja`, `ping` (GET) y `re
 - **Perfil de Empresa de Google**: la descripción se actualizó (cambio de aceite con succión, Hacienda Los Molinos, sur de Bogotá). Las reseñas las responde el dueño; no responderlas.
 - `tools/generar-productos.pl` toma `$VER` del `?v=` de `js/horario.js` en `index.html` (las páginas generadas solo cargan ese script).
 - Subida al hosting por TUS (`hosting_files_generate-upload-url`): mandar SIEMPRE los encabezados `X-Auth` (auth_key) y `X-Auth-Rest` (rest_auth_key); sin `X-Auth-Rest` el servidor responde 403.
+
+## Ilustraciones nuevas del blog (4-dic-2026, zip `blog_multiservicios_jrg_completo_v3`)
+- Las 20 imágenes del blog son ahora las del dueño con **Bolt (perro) y las gatas Caray y Lisa**. Se asignaron por lo que dice cada ilustración, no por el número del archivo (del 02 al 10 los nombres estaban corridos uno: p. ej. `02_aceite_mineral…` dice «¿Cada cuánto cambiar el aceite?»). El `00_bienvenida_bolt_caray_lisa` es la imagen del índice `/blog/` (`img/blog/bienvenida-bolt-caray-lisa.webp`); el `01` (banner ancho de Lisa y Caray, sin texto) quedó en «7 señales…» porque ninguna ilustración trae ese tema.
+- Archivos: `img/blog/<slug>.webp` (1200 de ancho), `<slug>-600.webp` (tarjetas 600×448) y `<slug>.jpg` (redes). El generador lee el tamaño real del .webp (`webp_dim`), así que una imagen puede no ser 1200×896 (la de «señales» es 1200×515; su .jpg es 1200×630 y su tarjeta está recortada en las dos gatas).

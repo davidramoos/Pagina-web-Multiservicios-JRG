@@ -742,8 +742,9 @@ sub webp_dim { my $f = shift; open my $fh, '<:raw', $f or die "no pude abrir $f"
   if ($t eq 'VP8L') { my $v = unpack('V', substr($b, 21, 4)); return (($v & 0x3fff) + 1, (($v >> 14) & 0x3fff) + 1) }
   if ($t eq 'VP8X') { my @x = unpack('C6', substr($b, 24, 6)); return (1 + $x[0] + ($x[1] << 8) + ($x[2] << 16), 1 + $x[3] + ($x[4] << 8) + ($x[5] << 16)) }
   die "formato webp desconocido en $f" }
+my $BLIMGV = '20261204';   # súbelo si cambian las imágenes del blog (el navegador las guarda 7 días)
 my %BLS; for my $a (@BL) { die "artículo repetido $a->{slug}" if $BLS{$a->{slug}}++; # imagen: foto de Bolt (img/blog/<slug>.webp 1200x896 + <slug>-600.webp para tarjetas) o, si no hay, la ilustración SVG de tools/blog-imagenes.py
-  if (-f "$ROOT/img/blog/$a->{slug}.webp") { my ($w, $h) = webp_dim("$ROOT/img/blog/$a->{slug}.webp"); @$a{qw(hero card w h ch)} = ("/img/blog/$a->{slug}.webp", "/img/blog/$a->{slug}-600.webp", $w, $h, 448) }
+  if (-f "$ROOT/img/blog/$a->{slug}.webp") { my ($w, $h) = webp_dim("$ROOT/img/blog/$a->{slug}.webp"); @$a{qw(hero card w h ch)} = ("/img/blog/$a->{slug}.webp?v=$BLIMGV", "/img/blog/$a->{slug}-600.webp?v=$BLIMGV", $w, $h, 448) }
   elsif (-f "$ROOT/img/blog/$a->{slug}.svg") { @$a{qw(hero card w h ch)} = ("/img/blog/$a->{slug}.svg", "/img/blog/$a->{slug}.svg", 1200, 630, 630) }
   else { die "falta la imagen de img/blog/$a->{slug} (.webp o .svg)" } }
 my %MESES = (1=>'enero',2=>'febrero',3=>'marzo',4=>'abril',5=>'mayo',6=>'junio',7=>'julio',8=>'agosto',9=>'septiembre',10=>'octubre',11=>'noviembre',12=>'diciembre');
@@ -875,7 +876,7 @@ $faqH
 { # índice del blog
   my %cats; my @cats = grep { !$cats{$_}++ } map { $_->{cat} } @BL;
   my $fil = '<div class="bl-filtros" role="group" aria-label="Filtrar por tema"><button type="button" class="on" data-c="">Todos (' . scalar(@BL) . ')</button>' . join('', map { my $c = $_; '<button type="button" id="' . slug($c) . '" data-c="' . slug($c) . '">' . esc($c) . ' (' . scalar(grep { $_->{cat} eq $c } @BL) . ')</button>' } @cats) . '</div>';
-  my $main = qq{<section class="wrap bl-ihero"><div><span class="bl-kicker">Blog del taller</span><h1>Blog de cambio de aceite y mantenimiento</h1><p class="lead">Guías claras y prácticas sobre aceite, filtros, líquidos y cuidado de carros, camionetas, camiones, taxis y motos, escritas por el taller Multiservicios JRG en el sur de Bogotá. Con consejos de Bolt, Caray y Lisa, las mascotas del taller.</p>} . $CTA->('Hola Multiservicios JRG, leí el blog y tengo una pregunta.') . qq{</div><img src="/img/blog/bienvenida-bolt-caray-lisa.webp" width="1200" height="896" alt="Bolt, Caray y Lisa, las mascotas de Multiservicios JRG, dan la bienvenida al blog en el taller" fetchpriority="high"></section>
+  my $main = qq{<section class="wrap bl-ihero"><div><span class="bl-kicker">Blog del taller</span><h1>Blog de cambio de aceite y mantenimiento</h1><p class="lead">Guías claras y prácticas sobre aceite, filtros, líquidos y cuidado de carros, camionetas, camiones, taxis y motos, escritas por el taller Multiservicios JRG en el sur de Bogotá. Con consejos de Bolt, Caray y Lisa, las mascotas del taller.</p>} . $CTA->('Hola Multiservicios JRG, leí el blog y tengo una pregunta.') . qq{</div><img src="/img/blog/bienvenida-bolt-caray-lisa.webp?v=$BLIMGV" width="1200" height="896" alt="Bolt, Caray y Lisa, las mascotas de Multiservicios JRG, dan la bienvenida al blog en el taller" fetchpriority="high"></section>
 <section class="wrap bl-destacado">} . $bl_card->($BL[0], 'grande') . qq{</section>
 <section class="wrap"><h2 class="bl-h2">Todos los artículos</h2>$fil<div class="bl-cards bl-lista">} . join('', map { $bl_card->($_) } @BL[1 .. $#BL]) . qq{</div></section>
 <section class="wrap bl-banda"><div><h2>¿Prefieres que lo revisemos nosotros?</h2>$DONDE</div>} . $CTA->('Hola Multiservicios JRG, quiero cotizar un cambio de aceite.') . '</section>';

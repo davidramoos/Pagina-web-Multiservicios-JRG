@@ -201,7 +201,7 @@ sub textos {
     push @P, 'En la sección «Cambio de líquidos» puedes cotizar el cambio de valvulina e hidráulico según tu vehículo, con la cantidad exacta que necesita.';
     push @faq, ['¿Cuánta cantidad necesita mi vehículo?', 'Depende de la caja o del sistema. En «Cambio de líquidos» calculas la cantidad para tu vehículo, o escríbenos y te decimos.'];
   } elsif ($c eq 'fa') {
-    my $que = $s =~ /acondicionado/i ? 'filtro de aire acondicionado (de cabina)' : $s =~ /moto/i ? 'filtro de aire para moto' : 'filtro de aire de motor';
+    my $que = $s =~ /acondicionado/i ? 'filtro de aire acondicionado (de cabina)' : $s =~ /\bmotos?\b/i ? 'filtro de aire para moto' : 'filtro de aire de motor';
     $corto = ucfirst($que) . "$dm$paraV.";
     push @P, "El $n es un $que$dm$paraV.";
     push @P, $s =~ /acondicionado/i
@@ -210,7 +210,7 @@ sub textos {
     push @P, 'Antes de comprarlo confirma que la referencia coincide con la de tu filtro actual o con tu vehículo (marca, modelo, motor y año). Si tienes dudas, escríbenos con la foto de tu filtro o los datos de tu vehículo.';
     push @faq, ['¿Cómo sé si le sirve a mi vehículo?', 'Compara la referencia con la de tu filtro actual o envíanos por WhatsApp la marca, el modelo, el motor y el año de tu vehículo, y te confirmamos.'];
   } elsif ($c eq 'fi') {
-    my $que = $s =~ /moto/i ? 'filtro de aceite para moto' : $s =~ /carcasa/i ? 'filtro de aceite tipo elemento (va dentro de una carcasa)' : 'filtro de aceite';
+    my $que = $s =~ /\bmotos?\b/i ? 'filtro de aceite para moto' : $s =~ /carcasa/i ? 'filtro de aceite tipo elemento (va dentro de una carcasa)' : 'filtro de aceite';
     $corto = ucfirst($que) . "$dm$paraV.";
     push @P, "El $n es un $que$dm$paraV.";
     push @P, 'El filtro de aceite retiene las partículas que arrastra el aceite para que no desgasten el motor. Lo recomendable es cambiarlo en cada cambio de aceite: un filtro tapado deja pasar aceite sin filtrar.';

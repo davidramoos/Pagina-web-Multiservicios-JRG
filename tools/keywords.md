@@ -6,12 +6,16 @@ Fuente: búsquedas web de lo que publican los competidores en Bogotá (C3 Care C
 
 | Keyword / intención | Página que la ataca | Estado |
 |---|---|---|
-| cambio de aceite Bogotá, cambio de aceite sur de Bogotá, cerca de mí | /cambio-de-aceite-bogota/, /blog/cambio-de-aceite-en-el-sur-de-bogota/, /contacto/ | antes solo la primera; ahora + blog |
-| precio / cuánto cuesta / cuánto vale un cambio de aceite (Bogotá) | /blog/cuanto-cuesta-un-cambio-de-aceite-en-bogota/, /cotizar/ (título «precio al instante») | faltaba |
+| cambio de aceite Bogotá, cambio de aceite sur de Bogotá, cerca de mí | /cambio-de-aceite-bogota/, /contacto/, /cotizar/ (descripción «Sur de Bogotá») | cubierta (el artículo del sur de Bogotá ya no existe) |
+| precio / cuánto cuesta / cuánto vale un cambio de aceite (Bogotá) | /cambio-de-aceite-bogota/ (título «precios», tabla de precios), /cotizar/ | cubierta (el artículo /blog/cuanto-cuesta-… ya no existe) |
+| precio cambio de aceite y filtros, qué incluye el cambio de aceite | /cambio-de-aceite-bogota/ (H2 «¿Qué incluye…?» + pregunta frecuente con precio desde de los filtros) | cubierta (ronda 1) |
+| cuánto se demora un cambio de aceite | /cambio-de-aceite-bogota/, /cotizar/ (pregunta frecuente: 30 min solo aceite, 45 con filtros, de js/agenda.js) | cubierta (ronda 1) |
+| qué aceite le pongo a mi carro, mejor aceite para mi carro | /productos/aceites-carro/ (pregunta frecuente), /cambio-de-aceite-bogota/, /blog/que-significa-la-viscosidad-del-aceite/ | cubierta (ronda 1) |
+| 10W40 o 20W50, 5W30 o 10W30 en Bogotá | /productos/aceites-carro/ (preguntas frecuentes), blog de viscosidad | cubierta (ronda 1) |
 | cada cuánto cambiar el aceite (carro, moto, por km o tiempo) | /blog/cada-cuanto-cambiar-el-aceite/, /blog/aceite-para-moto-4t-y-2t/ | cubierta |
 | importancia del cambio de aceite, para qué sirve el aceite | /blog/importancia-del-cambio-de-aceite/ | faltaba |
 | qué aceite usar según el kilometraje; aceite alto kilometraje (+100.000 km) | /blog/que-aceite-usar-segun-el-kilometraje/, /blog/aceite-para-carro-de-alto-kilometraje/ | faltaba |
-| aceite 5W30 / 10W30 / 10W40 / 15W40 / 20W50 (para qué sirve) | un artículo por viscosidad + título de /productos/aceites-carro/ | faltaba |
+| aceite 5W30 / 10W30 / 10W40 / 15W40 / 20W50 (para qué sirve) | título y texto de /productos/aceites-carro/ + «¿Para qué sirve el aceite X?» en cada página de producto de aceite (`uso_visc`) | cubierta (ronda 1; los artículos por viscosidad ya no existen) |
 | mineral vs semisintético vs sintético | /blog/aceite-mineral-semisintetico-o-sintetico/ | cubierta |
 | aceite a granel o sellado | /blog/aceite-sellado-o-a-granel/ | cubierta |
 | aceite para moto 4T/2T, JASO, alto cilindraje, scooter, domicilios | 4 artículos + /productos/aceites-moto/ | ampliada |
@@ -38,3 +42,30 @@ Fuente: búsquedas web de lo que publican los competidores en Bogotá (C3 Care C
 - No se crearon páginas por barrio (Tunal, Quiroga…): el local está en Hacienda Los Molinos; páginas de barrios donde no se está serían engañosas. Se usa «sur de Bogotá».
 - No se publican precios de mano de obra que el dueño no ha fijado (engrase, instalación de pastillas).
 - Cuando haya Google Search Console, revisar consultas reales y ajustar títulos.
+
+## Para revisar con David
+- Los competidores (C3 Care Car Center) tienen páginas de «cambio de aceite a domicilio». No se agregó nada: el taller no ofrece domicilio. Si algún día lo ofrece, se puede mencionar.
+- «Cambio de aceite + barrio» (Tunal, Kennedy, Bosa, Ciudad Bolívar): no se hacen páginas por barrio porque el local está solo en Hacienda Los Molinos.
+- Varias filas de la tabla de arriba apuntan a artículos que se quitaron el 4-dic-2026 (alto kilometraje, 5W30/10W40/15W40, híbridos, turbo, normas API…). Hoy esas búsquedas se atienden en las páginas de categoría y de producto; si se quiere volver a escribir alguno, decidir cuál.
+
+## Avance automático
+| Ronda | Tema | Estado |
+|---|---|---|
+| 1 | Aceite de carro y cambio de aceite | hecha 4-dic-2026 |
+| 2 | Motos (4T/2T, JASO, scooter, domiciliarios) | pendiente |
+| 3 | Taxis, camionetas, diésel y flotas | pendiente |
+| 4 | Filtros y equivalencias | pendiente |
+| 5 | Líquidos y frenos | pendiente |
+| 6 | Categorías y marcas de aceite | pendiente |
+| 7 | Enlaces internos y preguntas frecuentes | pendiente |
+| 8 | Revisión final (títulos, descripciones, JSON-LD, enlaces) | pendiente |
+
+### Ronda 1 — aceite de carro y cambio de aceite (4-dic-2026)
+Investigación: búsquedas «precio cambio de aceite Bogotá», «cambio de aceite cerca de mí sur de Bogotá», «10W40 o 20W50», «5W30 o 10W30 Bogotá», «cuánto se demora un cambio de aceite / qué incluye», «15W40 gasolina o diésel». Los resultados los domina C3 Care Car Center, con un artículo por consulta: precio, precio con filtros, cuánto tarda, qué incluye, por barrio y por viscosidad.
+- **/cambio-de-aceite-bogota/**: título «Cambio de aceite en Bogotá: precios y máquina de succión»; descripción con «precio» y «filtros»; H2 nuevo «¿Qué incluye el cambio de aceite y cuánto se demora?»; párrafo «¿Cuál le pongo a mi carro?» con enlace al blog de viscosidad; 3 preguntas frecuentes nuevas (precio con filtros, cuánto se demora, qué aceite le pongo), también en el FAQPage.
+- **/productos/aceites-carro/**: título con 5W30, 10W30, 10W40 y 20W50; descripción más corta (150); párrafo con la viscosidad según el tipo de motor; enlaces al blog de viscosidad y de mineral/semisintético/sintético; 5 preguntas frecuentes con FAQPage (qué aceite le pongo, 10W40 o 20W50, 5W30 o 10W30 en Bogotá, cuarto y galón, mezclar aceites). El generador ya acepta `faq` en `@cats`.
+- **/cotizar/**: pregunta frecuente «¿Cuánto se demora el cambio de aceite?»; descripción de 157 caracteres con «Sur de Bogotá».
+- **Páginas de producto de aceite de carro (233)**: párrafo y pregunta frecuente «¿Para qué sirve el aceite X?» según la viscosidad (`@VISC`/`uso_visc` en tools/generar-productos.pl), y «Guías del blog» suma mineral/semisintético/sintético.
+- Revisado: generador sin avisos de Perl; JSON-LD válido en todas las páginas (2.346 html); sin títulos duplicados; las páginas que no son de aceite no cambiaron; sitemap igual (2.343 URLs).
+- Pendiente para otras rondas: «15W40 gasolina o diésel» (ronda 3); «aceite alto kilometraje» y normas API (ronda 6); la descripción de /cambio-de-aceite-bogota/ quedó en 160 caracteres.
+

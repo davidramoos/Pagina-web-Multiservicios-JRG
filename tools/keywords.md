@@ -21,8 +21,9 @@ Fuente: búsquedas web de lo que publican los competidores en Bogotá (C3 Care C
 | aceite para moto 4T/2T, JASO MA/MB, scooter, domicilios | /productos/aceites-moto/ (5 preguntas frecuentes), /servicios/cambio-de-aceite-moto/, /blog/aceite-para-moto-4t-y-2t/ | cubierta (ronda 2; los otros 3 artículos de moto ya no existen) |
 | cambio de aceite moto Bogotá, precio | /servicios/cambio-de-aceite-moto/ (título «4T, 2T y precios», precio desde del inventario) | cubierta (ronda 2) |
 | qué aceite le pongo a mi moto, 20W50 o 10W40 moto | /productos/aceites-moto/, /servicios/cambio-de-aceite-moto/, «¿Para qué moto sirve el aceite X?» en cada producto 4T (`uso_visc_m`) | cubierta (ronda 2) |
-| aceite diésel, camionetas, camiones, flotas | /blog/aceite-para-camionetas-y-camiones-diesel/, /blog/mantenimiento-de-flotas-y-vehiculos-de-carga/, /blog/aceite-15w40-para-que-sirve/ | ampliada |
-| taxi, GNV (gas natural) | /blog/cambio-de-aceite-para-taxis-en-bogota/, /blog/aceite-para-carros-a-gas-gnv/ | ampliada |
+| aceite diésel, camionetas, camiones, cambio de aceite camión Bogotá | /blog/aceite-para-camionetas-y-camiones-diesel/, /cambio-de-aceite-bogota/ (párrafo + pregunta frecuente), 35 páginas de aceites de líneas diésel (Delvac, Delo, Ursa, Rimula, CRB, Ultrek, Tekma) | cubierta (ronda 3) |
+| flotas, vehículos de empresa | /cambio-de-aceite-bogota/ (párrafo + pregunta frecuente) | débil (el artículo de flotas ya no existe) |
+| taxi, GNV (gas natural), aceite para taxi a gas | /blog/cambio-de-aceite-para-taxis-en-bogota/, /cambio-de-aceite-bogota/ (párrafo + pregunta frecuente), 7 páginas de aceites GNV/Tergas | cubierta (ronda 3; el artículo de GNV ya no existe) |
 | carro nuevo / garantía, híbrido, turbo, carburado/antiguo | 4 artículos nuevos | faltaba |
 | normas API SP, CK-4, ACEA C3, ILSAC, JASO | /blog/normas-api-acea-jaso-que-significan/ | faltaba |
 | motor consume aceite, fuga de aceite, color del aceite, humo azul | 3 artículos + /blog/senales-de-que-necesitas-cambio-de-aceite/ | ampliada |
@@ -47,6 +48,7 @@ Fuente: búsquedas web de lo que publican los competidores en Bogotá (C3 Care C
 
 ## Para revisar con David
 - Los competidores (C3 Care Car Center) tienen páginas de «cambio de aceite a domicilio». No se agregó nada: el taller no ofrece domicilio. Si algún día lo ofrece, se puede mencionar.
+- El horario del miércoles (8:00 a.m.–6:00 p.m.) ya quedó confirmado por el dueño en CLAUDE.md el 4-dic-2026.
 - «Cambio de aceite + barrio» (Tunal, Kennedy, Bosa, Ciudad Bolívar): no se hacen páginas por barrio porque el local está solo en Hacienda Los Molinos.
 - Varias filas de la tabla de arriba apuntan a artículos que se quitaron el 4-dic-2026 (alto kilometraje, 5W30/10W40/15W40, híbridos, turbo, normas API…). Hoy esas búsquedas se atienden en las páginas de categoría y de producto; si se quiere volver a escribir alguno, decidir cuál.
 
@@ -55,7 +57,7 @@ Fuente: búsquedas web de lo que publican los competidores en Bogotá (C3 Care C
 |---|---|---|
 | 1 | Aceite de carro y cambio de aceite | hecha 4-dic-2026 |
 | 2 | Motos (4T/2T, JASO, scooter, domiciliarios) | hecha 4-dic-2026 |
-| 3 | Taxis, camionetas, diésel y flotas | pendiente |
+| 3 | Taxis, camionetas, diésel y flotas | hecha 4-dic-2026 |
 | 4 | Filtros y equivalencias | pendiente |
 | 5 | Líquidos y frenos | pendiente |
 | 6 | Categorías y marcas de aceite | pendiente |
@@ -78,4 +80,13 @@ Investigación: «cambio de aceite moto Bogotá precio», «cada cuánto cambiar
 - **Páginas de producto de aceite de moto 4T (37)**: «¿Para qué moto sirve el aceite X?» según viscosidad (`@VISCM`/`uso_visc_m` en tools/generar-productos.pl; 25W60 con su propio texto), pregunta «¿Cada cuánto se cambia el aceite de la moto?» y nota de JASO MA/MB en los de scooter. No se afirma la norma JASO de ningún producto (no está en el inventario).
 - Revisado: sin avisos de Perl; JSON-LD válido (2.346 html, 36 FAQPage); sin títulos duplicados; navegador sin errores en las 3 páginas.
 - Pendiente: cuánto aceite lleva cada moto y cuánto se demora el cambio de moto no están en los datos del taller (js/agenda.js no tiene servicio de moto); no se publicó.
+
+### Ronda 3 — taxis, camionetas, diésel y flotas (4-dic-2026)
+Investigación: «cambio de aceite taxi Bogotá cada cuántos km gas natural», «aceite 15W40 diésel camioneta CK-4 CI-4», «cambio de aceite camión Bogotá». C3 Care Car Center tiene «cambio de aceite para servicios públicos Bogotá»; los resultados de 15W40 diésel son fichas de Mobil Delvac (CK-4/CI-4). No se copiaron intervalos de otros talleres: se dejan las reglas del taller (js/kmcambio.js).
+- **/cambio-de-aceite-bogota/**: tres párrafos nuevos dentro de «Carros, camionetas, camiones y motos»: taxis (uso severo, aceites GNV, enlace al artículo de taxis), camionetas/camiones/diésel (líneas diésel que hay en inventario, cuarto/galón/caneca, trampas de agua, enlace al artículo diésel) y flotas (historial por placa, WhatsApp). 3 preguntas frecuentes nuevas con FAQPage: diésel, promoción para taxis, flotas.
+- **35 páginas de aceite de líneas diésel** (Delvac, Delo, Ursa, Rimula, CRB, Ultrek, Tekma, CAM Turbo Diesel): párrafo «línea de aceites para motores diésel de trabajo» + revisar norma API CK-4/CI-4 del manual; pregunta «¿Le sirve a mi camioneta o camión diésel?» (con la promoción del 7.º cambio); «Guías del blog» suma el artículo diésel.
+- **7 páginas de aceite GNV/Tergas** (Havoline GNV, Terpel Oiltec Tergas): párrafo sobre gas natural; pregunta «¿Sirve para taxi a gas?» (con la promoción del 6.º cambio); «Guías del blog» suma el artículo de taxis.
+- Mecanismo nuevo: `textos()` devuelve `guias` (guías del blog propias del producto) que se suman a `%GUIAS` de la categoría.
+- Revisado: sin avisos de Perl; JSON-LD válido (2.346 html, 36 FAQPage); sin títulos duplicados; navegador sin errores.
+- Pendiente: «flotas» queda débil (sin artículo propio; la regla no deja crear páginas). No se afirma la norma API de ningún aceite: el inventario no la trae, salvo en los nombres que la incluyen.
 

@@ -363,7 +363,7 @@ for my $it (@PR) {
   my $url = $DOMAIN . $it->{url};
   my $marca = ($bm && $bm ne q{Otras marcas}) ? $bm : q{};
   my $catu = "/productos/$CATF{$c}/";
-  my $title = corta("$n | $CATN{$c} | Multiservicios JRG", 110);
+  my $title = length("$n: precio en Bogotá | Multiservicios JRG") <= 72 ? "$n: precio en Bogotá | Multiservicios JRG" : corta("$n | Multiservicios JRG", 90);   # palabras que busca la gente: precio + Bogotá
   my $wa = "https://wa.me/$WA?text=" . urlenc("Hola Multiservicios JRG, me interesa este producto: $n (" . money($p) . "). ¿Está disponible?\n$url");
 
   # Equivalencias (solo filtros): tabla con las marcas que vendemos y las de referencia, frase corta y pregunta frecuente

@@ -1,7 +1,7 @@
 /* ===== Calendario para agendar la visita =====
    - Muestra un mes con los días disponibles y, al elegir un día, los horarios libres.
    - Los horarios salen según lo que el cliente escogió: la duración del servicio (aceite solo, aceite + filtros, valvulina...),
-     el horario de ese día (lunes a sábado 8:00 AM a 6:00 PM; domingos y festivos 9:00 AM a 12:30 PM) y las citas que ya hay.
+     el horario de ese día (lunes a sábado 8:00 AM a 5:30 PM, miércoles desde 7:00 AM; domingos y festivos 9:00 AM a 12:30 PM) y las citas que ya hay.
    - Solo se ofrecen horarios en los que el servicio termina antes de la hora de cierre. Hoy: desde 1 hora después de la hora actual.
    Para cambiar las reglas edita las constantes de abajo.  */
 (function(){
@@ -20,7 +20,7 @@ const hh=min=>{const h=Math.floor(min/60),m=min%60;return(h%12||12)+':'+pad(m)+'
 const hm=min=>pad(Math.floor(min/60))+':'+pad(min%60);
 const aMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(s));return m?+m[1]*60+ +m[2]:null};
 // Horario de cada día: viene de horario.js (los domingos y festivos abren menos horas)
-const horasDia=(y,m,d)=>window.JRG_HORARIO&&JRG_HORARIO.horas?JRG_HORARIO.horas(y,m,d):[8*60,18*60];
+const horasDia=(y,m,d)=>window.JRG_HORARIO&&JRG_HORARIO.horas?JRG_HORARIO.horas(y,m,d):[8*60,17*60+30];
 const reducido=(y,m,d)=>window.JRG_HORARIO?JRG_HORARIO.esFestivo(y,m,d):new Date(Date.UTC(y,m-1,d)).getUTCDay()===0;
 const hoyBogota=()=>window.JRG_HORARIO&&JRG_HORARIO.ahora?JRG_HORARIO.ahora():(()=>{const n=new Date();return{y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate(),min:n.getHours()*60+n.getMinutes()}})();
 const sumarDias=(y,m,d,n)=>{const t=new Date(Date.UTC(y,m-1,d+n));return{y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate()}};

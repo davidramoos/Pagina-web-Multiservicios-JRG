@@ -445,7 +445,7 @@ push @B, { slug => 'cambio-de-aceite-para-taxis-en-bogota', cat => 'Vehículos d
 <li><b>Pastillas de freno</b>: un taxi frena miles de veces al día.</li>
 </ul>
 <dato t="Promoción de la tarjeta">Carros y taxis: por cada 5 cambios, el 6.º paga la mitad. Y con el cambio completo (aceite, filtro de aceite y filtro de aire), la mano de obra es gratis.</dato>
-<p>Atendemos de lunes a sábado de 8:00 a.m. a 6:00 p.m. y domingos y festivos de 9:00 a.m. a 12:30 p.m., en Hacienda Los Molinos. Cotiza en el <a href="/cotizar/">cotizador</a>.</p>
+<p>Atendemos de lunes a sábado de 8:00 a.m. a 5:30 p.m. (miércoles desde las 7:00 a.m.) y domingos y festivos de 9:00 a.m. a 12:30 p.m., en Hacienda Los Molinos. Cotiza en el <a href="/cotizar/">cotizador</a>.</p>
 H
 
 push @B, { slug => 'cada-cuanto-cambiar-la-valvulina', cat => 'Líquidos', fecha => '2026-12-03',

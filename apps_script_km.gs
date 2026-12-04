@@ -1287,7 +1287,7 @@ const CUPOS_CITA = 2;                                    // vehículos que se at
 const DIAS_MAX_CITA = 60;                                // hasta cuántos días adelante se acepta una cita
 const ANTELACION_MIN = 30;                               // minutos mínimos de anticipación (la página pide 60; aquí se deja holgura)
 const MAX_CITAS_POR_CEL = 3;                             // citas pendientes a futuro por celular
-const HORARIO_SEMANA = [8 * 60, 18 * 60], HORARIO_FESTIVO = [9 * 60, 12 * 60 + 30];
+const HORARIO_SEMANA = [8 * 60, 17 * 60 + 30], HORARIO_MIERCOLES = [7 * 60, 17 * 60 + 30], HORARIO_FESTIVO = [9 * 60, 12 * 60 + 30];   // igual al Perfil de Google y a js/horario.js (4-dic-2026)
 function hojaCitas_(crear) {
   const ss = SpreadsheetApp.openById(SHEET_ID); let sh = ss.getSheetByName(HOJA_CITAS);
   if (!sh && crear) {
@@ -1310,7 +1310,7 @@ function pascuaUTC_(y) {
 }
 function horarioDia_(iso) {                              // [apertura, cierre] en minutos del día de esa fecha
   const p = iso.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
-  return d.getUTCDay() === 0 || festivosCO_(p[0])[iso] ? HORARIO_FESTIVO : HORARIO_SEMANA;
+  return d.getUTCDay() === 0 || festivosCO_(p[0])[iso] ? HORARIO_FESTIVO : d.getUTCDay() === 3 ? HORARIO_MIERCOLES : HORARIO_SEMANA;
 }
 function minDe_(hhmm) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim()); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; }
 function hmDe_(min) { return ('0' + Math.floor(min / 60)).slice(-2) + ':' + ('0' + min % 60).slice(-2); }

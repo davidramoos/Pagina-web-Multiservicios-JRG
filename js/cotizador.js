@@ -102,8 +102,10 @@ function compat(def,k,m){const rx=vehRx(k,m),brx=new RegExp('(^|[^A-Z])(?:'+NU(k
  let l=P.filter(p=>!dsl(p)&&(p.c==='fc'&&(id==='fc'||id==='ft')&&diesel()?(!gas(p)&&(id==='ft'||!trapHit(p))&&(hit(p)||rec(p)||(def[3](p)&&(mm(p)||(id==='ft'&&bm(p)))))):(def[3](p)&&(mm(p)||rec(p)))));
  /* camiones y camionetas diésel sin referencia propia del modelo: se ofrecen las de la marca */
  if(!l.length&&diesel()&&id!=='cab')l=P.filter(p=>def[3](p)&&bm(p)&&!(id==='fc'&&gas(p)));
- l.forEach(p=>{p._rec=!!(hit(p)||rec(p));p._mm=mm(p)?1:0});
- return l.sort((a,b)=>(b._rec-a._rec)||b.st-a.st||(b._mm-a._mm)||a.p-b.p)}
+ /* 3-dic-2026: entre las ★ va primero la referencia que el taller MÁS ha usado en este modelo (REFV viene de CONTROL 2026, ordenado por uso) */
+ const rk=p=>{for(let i=0;i<rt.length;i++){const t=rt[i];if(/^\d{1,4}$/.test(t)?(tokHit(p,[t])&&(mm(p)||bm(p))):tokHit(p,[t]))return i}return 99};
+ l.forEach(p=>{p._rec=!!(hit(p)||rec(p));p._mm=mm(p)?1:0;p._rk=p._rec?rk(p):99});
+ return l.sort((a,b)=>(b._rec-a._rec)||(a._rk-b._rk)||b.st-a.st||(b._mm-a._mm)||a.p-b.p)}
 // Muestra los filtros sugeridos; si no hay uno exacto usa el precio de referencia (la mediana de FILTRO en vehiculos.js)
 function drawFilters(){const k=vehKey(),m=modKey(k),box=$('#fbox');
  if(!k||!m){box.innerHTML='<p class="hint">Elige primero la marca y el modelo de tu vehículo para ver solo los filtros que le sirven.</p>';return}
@@ -111,12 +113,13 @@ function drawFilters(){const k=vehKey(),m=modKey(k),box=$('#fbox');
  FT.forEach(def=>{const [id,tag0,tag]=def,label=FTLABEL(id);if(mt&&(id==='cab'||id==='fc'||id==='ft')||id==='ft'&&!diesel())return;
   const ops=compat(def,k,m),on=FSEL[id]?FSEL[id].on:(id==='fi'||id==='fa'),n=FSEL[id]?FSEL[id].n:1,vv=FSEL[id]?FSEL[id].v:[];FSEL[id]={on,ops,n,v:vv};const multi=id!=='cab';
   const by={};ops.forEach(p=>(by[p.b]=by[p.b]||[]).push(p));
-  const opts=cur=>Object.keys(by).sort((a,b)=>(a==='Otras marcas')-(b==='Otras marcas')||a.localeCompare(b,'es')).map(b=>`<optgroup label="${b==='Otras marcas'?'Otras referencias':esc(b)}">${by[b].map(p=>`<option value="${p.id}"${String(p.id)===String(cur)?' selected':''}>${p._rec?'★ ':''}${esc(p.n)} · ${money(p.p)}${p.st?'':' · consultar'}</option>`).join('')}</optgroup>`).join('');
-  const sels=Array.from({length:on&&multi?n:1},(_,i)=>`${n>1&&on?`<span class="fqn">${label} ${i+1} de ${n}</span>`:''}<select data-fs="${id}" data-i="${i}" aria-label="${label}${n>1&&on?' '+(i+1)+' de '+n:''}">${opts(vv[i]!=null?vv[i]:vv[0])}</select>`).join('');
+  const g0=ops[0]&&ops[0].b,opts=cur=>Object.keys(by).sort((a,b)=>(b===g0)-(a===g0)||(a==='Otras marcas')-(b==='Otras marcas')||a.localeCompare(b,'es')).map(b=>`<optgroup label="${b==='Otras marcas'?'Otras referencias':esc(b)}">${by[b].map(p=>`<option value="${p.id}"${String(p.id)===String(cur)?' selected':''}>${p._rec?'★ ':''}${esc(p.n)} · ${money(p.p)}${p.st?'':' · consultar'}</option>`).join('')}</optgroup>`).join('');
+  const sels=Array.from({length:on&&multi?n:1},(_,i)=>`${n>1&&on?`<span class="fqn">${label} ${i+1} de ${n}</span>`:''}<select data-fs="${id}" data-i="${i}" aria-label="${label}${n>1&&on?' '+(i+1)+' de '+n:''}">${opts(vv[i]!=null?vv[i]:vv[0]!=null?vv[0]:(ops[0]&&ops[0].id))}</select>`).join('');
   const sel=ops.length?sels+`<small>${ops.length} ${ops.length===1?'opción compatible':'opciones compatibles'}${ops.some(p=>p._rec)?' · ★ = referencia que el taller ya usó en '+((REFV[k+'|'+m]||{}).v||'varios')+' vehículos de este modelo':''}</small>`:`<p class="hint">${FBP(id,mt)?`No encontramos un ${label.toLowerCase()} registrado para tu ${esc(k)} ${esc(m)}. Usamos un valor promedio (${money(FBP(id,mt))}) y confirmamos la referencia exacta en el local.`:'No hay filtros de este tipo registrados para tu vehículo.'}</p>`;
   const qty=on&&multi&&(ops.length||FBP(id,mt))?`<label class="fq">Cantidad <select data-fq="${id}" aria-label="¿Cuántos ${label.toLowerCase()} lleva?">${[1,2,3].map(x=>`<option${x===n?' selected':''}>${x}</option>`).join('')}</select></label>`:'';
   h+=`<div class="fb"><div class="fh"><label class="check" style="margin-top:0"><input type="checkbox" data-ft="${id}"${on?' checked':''}${!ops.length&&!FBP(id,mt)?' disabled':''}> ${label}${tag?` <em>(incluido en el ${tag})</em>`:''}</label>${qty}</div>${sel}</div>`});
  if(diesel())h='<p class="hint" style="margin:0 0 8px">Las camionetas y camiones diésel llevan normalmente <b>dos filtros de combustible</b>: el del motor y el de la trampa de agua. Si el tuyo lleva más de uno del mismo tipo (o dos filtros de aire o de aceite), marca el filtro y cambia <b>Cantidad</b>.</p>'+h;
+ if(h)h+='<p class="hint" style="margin:6px 0 0">★ Por defecto queda elegido el filtro que más hemos usado en tu modelo según nuestro control de cambios. <b>Son valores aproximados</b>: la referencia y el precio final se confirman en el local.</p>';
  box.innerHTML=h}
 $('#cant').oninput=()=>calc();
 $('#fbox').onchange=e=>{const t=e.target.dataset.ft,q=e.target.dataset.fq,f=e.target.dataset.fs;

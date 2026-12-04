@@ -741,13 +741,18 @@ function onEdit(e) {
     const ini = Math.max(2, r0 - 80), fin = Math.min(sh.getLastRow(), r0 + nr - 1 + (tocaB ? 40 : 0));
     const V = sh.getRange(ini, 1, fin - ini + 1, COLUMNAS).getDisplayValues();                    // UNA sola lectura (A..K)
     const uno = nr === 1 && c0 === c1, old = uno && e.oldValue !== undefined ? String(e.oldValue) : null, f0 = r0 - ini;
-    let aceite = '', ultI = 0, tit = '', Is = []; const KW = {}, IW = {};
+    const tocaH = uno && c0 === 8, vH = tocaH ? Number(String(e.value === undefined ? '' : e.value).replace(/[^\d]/g, '')) : 0;   // escribió el VALOR (H) de una fila
+    let aceite = '', ultI = 0, tit = '', Is = [], promoH = null; const KW = {}, IW = {};
     for (let i = 0; i < V.length; i++) {
       const r = V[i], a = String(r[0]).trim(), propio = String(r[1]).trim(), editada = i >= f0 && i < f0 + nr;
       if (a && !esCel_(a)) { aceite = ''; ultI = 0; tit = a; Is = []; if (i >= f0 + nr) break; }   // empezó otro vehículo: terminó el bloque
       if (propio) aceite = propio;
       const iv = String(r[8]).trim(); if (RX_TOTAL.test(iv)) { ultI = +iv; Is.push(ultI); }
       if (editada && iv === '' && esFilaCambio_(r)) { ultI = siguienteTotal_(ultI, limiteBloque_(tit, Is)); Is.push(ultI); IW[i] = ultI; }   // TOTAL CAMBIOS: el anterior + 1; después del de la promoción, vuelve a 1
+      if (editada && tocaH && vH >= 1000 && !esMano_(r)) {                                          // ¿es el cambio de la promoción (6.º carros/taxis, 7.º camionetas/camiones)? → el valor se divide
+        const tot = IW[i] !== undefined ? IW[i] : (RX_TOTAL.test(iv) ? +iv : 0), lim = limiteBloque_(tit, Is);
+        if (lim > 0 && tot === lim) promoH = { i: i, tot: tot, e: String(r[4]).trim() };
+      }
       if (!calcK || i < f0 || (!editada && propio)) continue;                                       // K: filas siguientes solo si no tienen su propio aceite
       const aceiteAnt = editada && tocaB && old !== null ? (old.trim() || aceite) : aceite;
       const jAnt = editada && tocaJ && old !== null ? old : r[9], kAct = String(r[10]).trim(), sabeAnt = editada && old !== null;
@@ -756,6 +761,13 @@ function onEdit(e) {
     }
     escribirCol_(sh, 9, ini, V.length, IW);
     escribirCol_(sh, 11, ini, V.length, KW);
+    if (promoH) {                                                                                     // versión 25 (3-dic-2026): el dueño escribe el valor TOTAL y el Excel lo deja a la mitad
+      const f = ini + promoH.i, mitad = Math.round(vH / 2);
+      sh.getRange(f, 8).setValue(mitad);
+      const ce = sh.getRange(f, 5); if (!/PROMOCI/i.test(promoH.e)) ce.setValue(promoH.e ? promoH.e + ' · ' + NOTA_PROMO : NOTA_PROMO);
+      ce.setBackground('#e06666').setFontColor('#ffffff').setFontWeight('bold');
+      toast_('Cambio n.º ' + promoH.tot + ' = PROMOCIÓN 50 %: ' + miles_(vH) + ' → ' + miles_(mitad), 8);
+    }
   } catch (err) { console.error(err); }
 }
 function totalesControl_(sh, simular) {                  // rellena la I (TOTAL CAMBIOS) vacía de las filas con fecha o valor: 1, 2, 3... por vehículo. No toca las que ya tienen algo.

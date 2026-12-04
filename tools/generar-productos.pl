@@ -193,7 +193,7 @@ sub textos {
   my $lit = ($LIQ{$c} && $L && $L > 0 && $L < 300) ? litros($L) : '';
   my $envase = $pres ? ($pres =~ /^presentación/ ? $pres : "presentación $pres") . ($lit && $pres !~ /^presentación de/ ? " ($lit)" : '') : '';
   my $paraV = $v ? " para vehículos $v" : '';
-  my (@P, $corto, @faq);
+  my (@P, $corto, @faq, @guia);   # @guia: guías del blog extra para este producto [slug, texto]
   my $tipo = ($c eq 'ac' || $c eq 'am') ? tipo_aceite($n) : '';
   my $granel = $n =~ /GRANEL/i;
 
@@ -204,6 +204,16 @@ sub textos {
     push @P, ($tipo ? "Con un aceite $TIPO_TXT{$tipo} recomendamos hacer el cambio cada $TIPO_KM{$tipo} km, o antes si tu vehículo trabaja en condiciones exigentes (trancones, carga pesada o vías destapadas). " : '')
       . 'Antes de elegirlo revisa en el manual de tu vehículo la viscosidad y la norma recomendadas; si tienes dudas, te asesoramos según la marca, el modelo y el kilometraje de tu motor.';
     if (my $u = uso_visc($x)) { push @P, "¿Para qué sirve un aceite $x? $u"; push @faq, ["¿Para qué sirve el aceite $x?", "$u Usa siempre la viscosidad que pide el manual de tu vehículo."] }
+    # Líneas de aceite para motor diésel de trabajo (por el nombre de la línea, no por la norma del envase) y aceites para gas natural
+    if ($n =~ /\b(DELVAC|DELO|RIMULA|URSA|TURBOMAX|TEKMA|ULTREK|CRB MULTI)\b|TURBO DIESEL/i && $n !~ /ULTREK 25W50 ALTO/i) {
+      push @P, 'Es de una línea de aceites para motores diésel de trabajo: camionetas, camiones, buses y maquinaria. Antes de ponerlo revisa en el manual la norma que pide tu motor (por ejemplo API CK-4 o CI-4) y compárala con la del envase; los motores diésel modernos con filtro de partículas pueden pedir otra viscosidad.';
+      push @faq, ['¿Le sirve a mi camioneta o camión diésel?', 'Es de una línea para motores diésel, pero la norma y la viscosidad las manda el manual de tu motor. Escríbenos con la marca, el modelo y el año y te confirmamos. En camionetas y camiones, por cada 6 cambios en la tarjeta el séptimo paga la mitad.'];
+      push @guia, ['aceite-para-camionetas-y-camiones-diesel', 'Aceite para camionetas y camiones diésel'];
+    } elsif ($n =~ /\bGNV\b|TERGAS/i) {
+      push @P, 'Es de una línea de aceites para motores a gas natural vehicular (GNV), como los de muchos taxis convertidos a gas en Bogotá. Revisa que la viscosidad sea la que pide tu motor.';
+      push @faq, ['¿Sirve para taxi a gas?', 'Es de una línea para motores a gas natural vehicular (GNV). Ponle la viscosidad que pide el manual; si tu taxi está convertido y tienes dudas, escríbenos y te asesoramos. Los taxis tienen la misma promoción que los carros: el sexto cambio de la tarjeta paga la mitad.'];
+      push @guia, ['cambio-de-aceite-para-taxis-en-bogota', 'Cambio de aceite para taxis en Bogotá'];
+    }
     push @P, 'Hacemos el cambio con máquina de succión, sin derrames. Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra es gratis, y llevamos el registro de tu cambio en tu tarjeta virtual.';
     push @P, 'Este aceite se vende a granel: el valor del cambio puede presentar variaciones.' if $granel;
     push @faq, ['¿Cada cuánto se cambia este aceite?', $tipo ? "Con aceite $TIPO_TXT{$tipo}, cada $TIPO_KM{$tipo} km aproximadamente, o según lo indique el manual de tu vehículo. Si tu carro se controla por tiempo y no por kilometraje, te decimos la fecha del próximo cambio." : 'Depende del tipo de aceite y del uso de tu vehículo: te lo indicamos en el taller y queda anotado en tu tarjeta de cambio.'];
@@ -343,7 +353,7 @@ sub textos {
   push @faq, ['¿Cómo lo pido?', "Escríbenos por WhatsApp al 312 552 9044 con el nombre del producto, agrégalo a tu pedido en la tienda en línea o cómpralo directamente en el local: $LOCAL."];
   push @faq, ['¿Está disponible?', $st ? 'Aparece con existencias en nuestro inventario. Igual te confirmamos antes de que vengas.' : 'Consulta disponibilidad: escríbenos y te confirmamos si lo tenemos o si lo podemos conseguir.'];
   push @faq, ['¿Cuál es el horario del taller?', 'Lunes a sábado de 8:00 a.m. a 5:30 p.m., jornada continua (miércoles de 8:00 a.m. a 6:00 p.m.). Domingos y festivos de 9:00 a.m. a 12:30 p.m.'];
-  return { corto => $corto, parrafos => \@P, faq => \@faq, tipo => $tipo, pres => $pres, lit => $lit };
+  return { corto => $corto, parrafos => \@P, faq => \@faq, guias => \@guia, tipo => $tipo, pres => $pres, lit => $lit };
 }
 
 # ---------- Encabezado y pie de página tomados de index.html ----------
@@ -442,7 +452,8 @@ for my $it (@PR) {
 
   my $faqH = join '', map { '<details><summary>' . esc($_->[0]) . '</summary><p>' . esc($_->[1]) . '</p></details>' } @{ $T->{faq} };
   my $parH = join '', map { '<p>' . esc($_) . '</p>' } @{ $T->{parrafos} };
-  if (my $gs = $GUIAS{$c}) { $parH .= '<p class="pp-guias"><b>Guías del blog:</b> ' . join(' · ', map { '<a href="/blog/' . $_->[0] . '/">' . esc($_->[1]) . '</a>' } @$gs) . '</p>' }   # enlaces internos a artículos (SEO)
+  my @gs = (@{ $GUIAS{$c} || [] }, @{ $T->{guias} || [] });   # guías de la categoría + las del producto (diésel, GNV)
+  if (@gs) { my $gs = \@gs; $parH .= '<p class="pp-guias"><b>Guías del blog:</b> ' . join(' · ', map { '<a href="/blog/' . $_->[0] . '/">' . esc($_->[1]) . '</a>' } @$gs) . '</p>' }   # enlaces internos a artículos (SEO)
   my $cotiza = ($c eq 'ac' || $c eq 'am') ? '<a class="btn blue" href="/cotizar/">Cotizar mi cambio</a>'
     : ($c eq 'vh' || $c eq 'ref' || ($c eq 'fre' && $s =~ /quido/i)) ? '<a class="btn blue" href="/liquidos/">Cotizar el cambio</a>'
     : ($c eq 'fre') ? '<a class="btn blue" href="/contacto/">Pedir cita</a>' : '';
@@ -582,6 +593,9 @@ $tabla
 <p>Lo tenemos sellado y también a granel (el cambio a granel puede presentar variaciones en el valor). Manejamos $nmarcas marcas de aceite, entre ellas Mobil, Terpel, Chevron, Havoline, Castrol, Shell, ACDelco y Liqui Moly. Mira todos en <a href="/productos/aceites-carro/">aceites para carro</a> y <a href="/productos/aceites-moto/">aceites para moto</a>.</p>
 <h2>Carros, camionetas, camiones y motos</h2>
 <p>Atendemos todo tipo de vehículo. Premiamos la fidelidad: en carros y taxis, por cada 5 cambios el sexto paga la mitad; en camionetas y camiones, por cada 6 cambios el séptimo paga la mitad. Para motos tenemos <a href="/servicios/cambio-de-aceite-moto/">cambio de aceite de moto</a>.</p>
+<p><b>Taxis:</b> un taxi trabaja muchas horas, en trancón y con arranques continuos, así que el cambio no se debe estirar; tenemos aceites para motores a gas natural (GNV). Lee <a href="/blog/cambio-de-aceite-para-taxis-en-bogota/">cambio de aceite para taxis en Bogotá</a>.</p>
+<p><b>Camionetas, camiones y diésel:</b> manejamos aceites 15W40 y SAE 50 de líneas diésel (Mobil Delvac, Chevron Delo y Ursa, Shell Rimula, Castrol CRB, Terpel Ultrek, Motul Tekma), por cuarto, galón y caneca, y filtros de combustible y trampas de agua. Lee <a href="/blog/aceite-para-camionetas-y-camiones-diesel/">aceite para camionetas y camiones diésel</a>.</p>
+<p><b>Flotas y vehículos de empresa:</b> cada placa queda con su historial en la tarjeta de cambio, así sabes cuándo le toca el próximo cambio a cada vehículo. Escríbenos por WhatsApp para coordinar varios vehículos.</p>
 <h2>¿Dónde hacer el cambio de aceite en el sur de Bogotá?</h2>
 $DONDE},
    faq => [
@@ -590,6 +604,9 @@ $DONDE},
      ['¿El precio del cambio incluye los filtros?', 'El valor del aceite no incluye filtros. El filtro de aceite empieza en ' . money($fi_min) . ' y el de aire en ' . money($fa_min) . '; si cambias los dos con el aceite, la mano de obra es gratis.'],
      ['¿Cuánto se demora el cambio de aceite?', 'Unos 30 minutos si es solo el aceite y unos 45 minutos con filtros.'],
      ['¿Qué aceite le pongo a mi carro?', 'El que pide el manual o la tapa del aceite del motor (viscosidad y norma). En el cotizador eliges tu marca y modelo y te mostramos los aceites que le sirven.'],
+     ['¿Hacen cambio de aceite a camionetas y camiones diésel?', 'Sí. Tenemos aceites 15W40 y SAE 50 para diésel, por cuarto, galón y caneca, y filtros de aceite, aire y combustible. En camionetas y camiones, por cada 6 cambios el séptimo paga la mitad.'],
+     ['¿Tienen promoción para taxis?', 'Sí, la misma de los carros: en la tarjeta de cambio, por cada 5 cambios el sexto paga la mitad. También tenemos aceites para taxis a gas natural (GNV).'],
+     ['¿Atienden flotas de vehículos?', 'Sí. Cada placa lleva su historial en la tarjeta de cambio. Escríbenos por WhatsApp para coordinar los cambios de varios vehículos.'],
      ['¿Qué es el cambio con máquina de succión?', 'Extraemos el aceite viejo por la bayoneta con una bomba, sin desmontar nada por debajo y sin regueros.'],
      ['¿Cada cuánto debo cambiar el aceite?', 'Mineral o a granel cada 5.000 km (o 3 a 4 meses), semisintético cada 7.000 km (o 7 a 9 meses) y sintético cada 10.000 km (o una vez al año). Si tu carro se controla por fecha, te avisamos por tiempo.'],
      ['¿Necesito cita?', "Puedes llegar en nuestro horario ($HORARIO) o agendar tu cita en la página para asegurar el turno."],

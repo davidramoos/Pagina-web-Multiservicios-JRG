@@ -18,7 +18,9 @@ Fuente: búsquedas web de lo que publican los competidores en Bogotá (C3 Care C
 | aceite 5W30 / 10W30 / 10W40 / 15W40 / 20W50 (para qué sirve) | título y texto de /productos/aceites-carro/ + «¿Para qué sirve el aceite X?» en cada página de producto de aceite (`uso_visc`) | cubierta (ronda 1; los artículos por viscosidad ya no existen) |
 | mineral vs semisintético vs sintético | /blog/aceite-mineral-semisintetico-o-sintetico/ | cubierta |
 | aceite a granel o sellado | /blog/aceite-sellado-o-a-granel/ | cubierta |
-| aceite para moto 4T/2T, JASO, alto cilindraje, scooter, domicilios | 4 artículos + /productos/aceites-moto/ | ampliada |
+| aceite para moto 4T/2T, JASO MA/MB, scooter, domicilios | /productos/aceites-moto/ (5 preguntas frecuentes), /servicios/cambio-de-aceite-moto/, /blog/aceite-para-moto-4t-y-2t/ | cubierta (ronda 2; los otros 3 artículos de moto ya no existen) |
+| cambio de aceite moto Bogotá, precio | /servicios/cambio-de-aceite-moto/ (título «4T, 2T y precios», precio desde del inventario) | cubierta (ronda 2) |
+| qué aceite le pongo a mi moto, 20W50 o 10W40 moto | /productos/aceites-moto/, /servicios/cambio-de-aceite-moto/, «¿Para qué moto sirve el aceite X?» en cada producto 4T (`uso_visc_m`) | cubierta (ronda 2) |
 | aceite diésel, camionetas, camiones, flotas | /blog/aceite-para-camionetas-y-camiones-diesel/, /blog/mantenimiento-de-flotas-y-vehiculos-de-carga/, /blog/aceite-15w40-para-que-sirve/ | ampliada |
 | taxi, GNV (gas natural) | /blog/cambio-de-aceite-para-taxis-en-bogota/, /blog/aceite-para-carros-a-gas-gnv/ | ampliada |
 | carro nuevo / garantía, híbrido, turbo, carburado/antiguo | 4 artículos nuevos | faltaba |
@@ -52,7 +54,7 @@ Fuente: búsquedas web de lo que publican los competidores en Bogotá (C3 Care C
 | Ronda | Tema | Estado |
 |---|---|---|
 | 1 | Aceite de carro y cambio de aceite | hecha 4-dic-2026 |
-| 2 | Motos (4T/2T, JASO, scooter, domiciliarios) | pendiente |
+| 2 | Motos (4T/2T, JASO, scooter, domiciliarios) | hecha 4-dic-2026 |
 | 3 | Taxis, camionetas, diésel y flotas | pendiente |
 | 4 | Filtros y equivalencias | pendiente |
 | 5 | Líquidos y frenos | pendiente |
@@ -68,4 +70,12 @@ Investigación: búsquedas «precio cambio de aceite Bogotá», «cambio de acei
 - **Páginas de producto de aceite de carro (233)**: párrafo y pregunta frecuente «¿Para qué sirve el aceite X?» según la viscosidad (`@VISC`/`uso_visc` en tools/generar-productos.pl), y «Guías del blog» suma mineral/semisintético/sintético.
 - Revisado: generador sin avisos de Perl; JSON-LD válido en todas las páginas (2.346 html); sin títulos duplicados; las páginas que no son de aceite no cambiaron; sitemap igual (2.343 URLs).
 - Pendiente para otras rondas: «15W40 gasolina o diésel» (ronda 3); «aceite alto kilometraje» y normas API (ronda 6); la descripción de /cambio-de-aceite-bogota/ quedó en 160 caracteres.
+
+### Ronda 2 — motos (4-dic-2026)
+Investigación: «cambio de aceite moto Bogotá precio», «cada cuánto cambiar aceite moto Colombia», «10W40 o 20W50 moto», «JASO MA MB scooter». C3 Care Car Center tiene «cambio de aceite motocicletas Bogotá»; El Tiempo y Portafolio responden «cada cuánto»; los fabricantes (Motul, Repsol, Mobil, Liqui Moly) explican JASO MA/MA2 y MB para scooter. Los intervalos que publican los medios (3.000–4.000 km mineral) no se usaron: la página mantiene las reglas del taller (js/kmcambio.js) y «lo que diga el manual».
+- **/productos/aceites-moto/**: título «Aceite para moto en Bogotá: 20W50, 10W40, 4T y 2T»; descripción con 10W30, scooter y las marcas del inventario (Motul, Castrol, Yamalube, Honda, Mobil, Terpel); párrafo con JASO MA/MA2/MB y viscosidad según el tipo de moto; enlace a /servicios/cambio-de-aceite-moto/; 5 preguntas frecuentes con FAQPage (qué aceite le pongo, 20W50 o 10W40, aceite de carro en la moto, JASO MA y MB, cada cuánto/domicilios).
+- **/servicios/cambio-de-aceite-moto/**: título «… 4T, 2T y precios»; H2 nuevo «¿Qué aceite le pongo a mi moto?» (viscosidades, JASO, marcas que hay en inventario, medio cuarto); domiciliarios/mensajería en «¿Cada cuánto?» con enlace al blog; 4 preguntas frecuentes nuevas (qué aceite, 20W50 o 10W40, scooter, domicilios).
+- **Páginas de producto de aceite de moto 4T (37)**: «¿Para qué moto sirve el aceite X?» según viscosidad (`@VISCM`/`uso_visc_m` en tools/generar-productos.pl; 25W60 con su propio texto), pregunta «¿Cada cuánto se cambia el aceite de la moto?» y nota de JASO MA/MB en los de scooter. No se afirma la norma JASO de ningún producto (no está en el inventario).
+- Revisado: sin avisos de Perl; JSON-LD válido (2.346 html, 36 FAQPage); sin títulos duplicados; navegador sin errores en las 3 páginas.
+- Pendiente: cuánto aceite lleva cada moto y cuánto se demora el cambio de moto no están en los datos del taller (js/agenda.js no tiene servicio de moto); no se publicó.
 

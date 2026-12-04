@@ -819,7 +819,7 @@ function instalarConfirmacion() {                         // se ejecuta UNA vez 
   console.log('Activadores instalados: confirmación (al editar) y panel de pendientes (al abrir)');
 }
 function onOpen() {
-  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addItem('Autorizar el panel en esta cuenta (solo la primera vez)', 'autorizarPanel').addSeparator().addItem('Panel: mostrarlo SOLO cuando llegue algo', 'modoPanelAviso').addItem('Panel: mostrarlo siempre', 'modoPanelSiempre').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addToUi(); } catch (err) { console.error(err); }
+  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addItem('Autorizar el panel en esta cuenta (solo la primera vez)', 'autorizarPanel').addSeparator().addItem('Panel: mostrarlo SOLO cuando llegue algo', 'modoPanelAviso').addItem('Panel: mostrarlo siempre', 'modoPanelSiempre').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addItem('Ordenar los cambios de cada vehículo por fecha', 'ordenarCambios').addToUi(); } catch (err) { console.error(err); }
 }
 
 function quitarAmarillo_(sh, filaTitulo) {                // quita el amarillo de las filas ya confirmadas del bloque que empieza en filaTitulo
@@ -1417,4 +1417,68 @@ function corregirK_(simular) {
     if (vr) rg.getRange(2, C.prox, vr.length, 1).setValues(vr);
   }
   out.total = resp.length; console.log(JSON.stringify(out)); return out;
+}
+
+/* ---------- Ordenar los cambios de cada vehículo por fecha (4-dic-2026) ----------
+   En CONTROL 2026 cada fila con FECHA (G) es un cambio; B..L de esa fila son los datos de ese cambio (aceite, filtros,
+   cantidad, fecha, valor, total, km, próximo, marca web). La columna A (vehículo / CEL / CORREO) NO se mueve.
+   Dentro de cada vehículo, las filas con fecha se reordenan de la más vieja a la más nueva copiando B..L completas
+   (valores, colores y notas: la celda roja «PROMOCIÓN APLICADA» viaja con su cambio). El TOTAL CAMBIOS (I) que escribió
+   el dueño viaja con su fila (no se recalcula). Como el aceite (B) vacío significa «el mismo de arriba», si al ordenar
+   una fila quedara heredando otro aceite, se le escribe el que tenía.
+   No toca: vehículos con algo PENDIENTE de la página (columna L), con una fecha que no se entiende, ni filas sin fecha.
+   simularOrdenCambios() solo cuenta; ordenarCambios() hace primero una copia de la hoja («RESPALDO ORDEN …») y luego ordena
+   (si se acaba el tiempo de Google, se vuelve a ejecutar y sigue donde iba). */
+function simularOrdenCambios() { return ordenCambios_(true); }
+function ordenarCambios() { return ordenCambios_(false); }
+function ordenCambios_(simular) {
+  const ss = SpreadsheetApp.openById(SHEET_ID), sh = ss.getSheetByName(HOJA_CONTROL), t0 = Date.now();
+  const n = sh.getLastRow() - 1, D = sh.getRange(2, 1, n, COL_WEB).getDisplayValues();
+  const P = PropertiesService.getScriptProperties(), desde = simular ? 0 : Number(P.getProperty('ORDEN_DESDE') || 0);
+  if (!simular && !desde) {                                   // respaldo completo antes de mover nada
+    const nombre = 'RESPALDO ORDEN ' + Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd HH.mm');
+    sh.copyTo(ss).setName(nombre); ss.setActiveSheet(sh);
+  }
+  const bloques = []; let cur = null;
+  for (let i = 0; i < n; i++) { const a = String(D[i][0]).trim(); if (a && !esCel_(a)) { cur = { i0: i, i1: i }; bloques.push(cur); } else if (cur) cur.i1 = i; }
+  let revisados = 0, ordenados = 0, saltados = 0, filasMov = 0, aceites = 0; const ej = [];
+  let tmp = null;
+  for (let b = 0; b < bloques.length; b++) {
+    const bl = bloques[b], fila0 = bl.i0 + 2;                 // fila real de la hoja
+    if (!simular && fila0 < desde) continue;
+    if (!simular && Date.now() - t0 > 300000) { P.setProperty('ORDEN_DESDE', String(fila0)); console.log('Se acabó el tiempo: vuelve a ejecutar ordenarCambios() para seguir desde la fila ' + fila0); return { sigue: fila0, ordenados: ordenados }; }
+    revisados++;
+    const filas = []; for (let i = bl.i0; i <= bl.i1; i++) filas.push(i);
+    if (filas.some(i => /PENDIENTE/i.test(String(D[i][COL_WEB - 1])))) { saltados++; continue; }
+    const conF = filas.filter(i => String(D[i][6]).trim() !== '');
+    const nums = conF.map(i => fechaNum_(D[i][6]));
+    if (nums.some(x => !x)) { saltados++; continue; }
+    let ok = true; for (let k = 1; k < nums.length; k++) if (nums[k] < nums[k - 1]) { ok = false; break; }
+    if (ok) continue;
+    const orden = conF.map((i, k) => ({ i: i, f: nums[k], k: k })).sort((x, y) => x.f - y.f || x.k - y.k).map(o => o.i);
+    // aceite efectivo de cada fila con fecha ANTES de mover (B vacío = el de arriba)
+    const efect = {}; let ac = '';
+    for (const i of filas) { const bb = String(D[i][1]).trim(); if (bb) ac = bb; efect[i] = ac; }
+    ordenados++; if (ej.length < 10) ej.push((fila0) + ' ' + String(D[bl.i0][0]).trim() + ': ' + conF.map(i => D[i][6]).join(' ') + ' → ' + orden.map(i => D[i][6]).join(' '));
+    // aceite que quedaría heredando cada destino DESPUÉS de mover, para ver dónde hay que escribirlo
+    const nuevoB = {}; filas.forEach(i => nuevoB[i] = String(D[i][1]).trim());
+    conF.forEach((dst, k) => { nuevoB[dst] = String(D[orden[k]][1]).trim(); });
+    const escribirB = {}; ac = '';
+    for (const i of filas) {
+      const k = conF.indexOf(i); let b2 = nuevoB[i];
+      if (k >= 0 && !b2) { const quiere = efect[orden[k]]; if (quiere && quiere !== ac) { b2 = quiere; escribirB[i] = quiere; aceites++; } }
+      if (b2) ac = b2;
+    }
+    conF.forEach((dst, k) => { if (orden[k] !== dst) filasMov++; });
+    if (simular) continue;
+    if (!tmp) { tmp = ss.getSheetByName('TMP ORDEN') || ss.insertSheet('TMP ORDEN'); tmp.hideSheet(); }
+    const nfil = bl.i1 - bl.i0 + 1;
+    tmp.clear(); sh.getRange(fila0, 2, nfil, 11).copyTo(tmp.getRange(1, 1));            // B..L del vehículo, con formato
+    conF.forEach((dst, k) => { const src = orden[k]; if (src !== dst) tmp.getRange(src - bl.i0 + 1, 1, 1, 11).copyTo(sh.getRange(dst + 2, 2, 1, 11)); });
+    Object.keys(escribirB).forEach(i => sh.getRange(+i + 2, 2).setValue(escribirB[i]));
+  }
+  if (!simular) { P.deleteProperty('ORDEN_DESDE'); if (tmp) ss.deleteSheet(tmp); _BLQ = {}; _COLA = null; }
+  const res = { simular: simular, vehiculos: bloques.length, revisados: revisados, desordenados: ordenados, filasMovidas: filasMov, aceitesEscritos: aceites, saltados: saltados, ejemplos: ej };
+  console.log(JSON.stringify(res, null, 1));
+  return res;
 }

@@ -1,7 +1,7 @@
 /* ===== Calendario para agendar la visita =====
    - Muestra un mes con los días disponibles y, al elegir un día, los horarios libres.
    - Los horarios salen según lo que el cliente escogió: la duración del servicio (aceite solo, aceite + filtros, valvulina...),
-     el horario de ese día (lunes a sábado 8:00 AM a 5:30 PM, miércoles de 8:00 AM a 6:00 PM; domingos y festivos 9:00 AM a 12:30 PM) y las citas que ya hay.
+     el horario de ese día (lunes a sábado 8:00 AM a 5:30 PM; domingos y festivos 9:00 AM a 12:30 PM) y las citas que ya hay.
    - Solo se ofrecen horarios en los que el servicio termina antes de la hora de cierre. Hoy: desde 1 hora después de la hora actual.
    Para cambiar las reglas edita las constantes de abajo.  */
 (function(){

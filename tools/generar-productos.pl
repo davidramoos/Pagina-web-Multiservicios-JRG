@@ -352,7 +352,7 @@ sub textos {
   }
   push @faq, ['¿Cómo lo pido?', "Escríbenos por WhatsApp al 312 552 9044 con el nombre del producto, agrégalo a tu pedido en la tienda en línea o cómpralo directamente en el local: $LOCAL."];
   push @faq, ['¿Está disponible?', $st ? 'Aparece con existencias en nuestro inventario. Igual te confirmamos antes de que vengas.' : 'Consulta disponibilidad: escríbenos y te confirmamos si lo tenemos o si lo podemos conseguir.'];
-  push @faq, ['¿Cuál es el horario del taller?', 'Lunes a sábado de 8:00 a.m. a 5:30 p.m., jornada continua (miércoles de 8:00 a.m. a 6:00 p.m.). Domingos y festivos de 9:00 a.m. a 12:30 p.m.'];
+  push @faq, ['¿Cuál es el horario del taller?', 'Lunes a sábado de 8:00 a.m. a 5:30 p.m., jornada continua. Domingos y festivos de 9:00 a.m. a 12:30 p.m.'];
   return { corto => $corto, parrafos => \@P, faq => \@faq, guias => \@guia, tipo => $tipo, pres => $pres, lit => $lit };
 }
 
@@ -562,7 +562,7 @@ my $tabla = '<table class="sv-tabla"><thead><tr><th>Aceite</th><th>Tipo</th><th>
   . '</tbody></table>';
 my ($pmin) = sort { $a <=> $b } map { $_->{c4} } @filas; my ($pmax) = sort { $b <=> $a } map { $_->{c5} } @filas;
 
-my $HORARIO = 'lunes a sábado de 8:00 a.m. a 5:30 p.m., jornada continua (miércoles de 8:00 a.m. a 6:00 p.m.), y domingos y festivos de 9:00 a.m. a 12:30 p.m.';
+my $HORARIO = 'lunes a sábado de 8:00 a.m. a 5:30 p.m., jornada continua, y domingos y festivos de 9:00 a.m. a 12:30 p.m.';
 my $DONDE = qq{<p>Estamos en la <b>Carrera 5L 49D-08 Sur, barrio Hacienda Los Molinos</b>, en el sur de Bogotá. Atendemos $HORARIO <a href="https://maps.app.goo.gl/3RZc7joJsisa6xfs8" target="_blank" rel="noopener">Ver en Google Maps</a>.</p>};
 my $CTA = sub { my ($txt) = @_; qq{<div class="cta sv-cta"><a class="btn red" href="/cotizar/">Cotizar mi cambio</a><a class="btn wa" href="} . esc($WAURL->($txt)) . qq{" target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="btn blue" href="/contacto/">Agendar cita</a></div>} };
 

@@ -1287,7 +1287,7 @@ const CUPOS_CITA = 2;                                    // vehículos que se at
 const DIAS_MAX_CITA = 60;                                // hasta cuántos días adelante se acepta una cita
 const ANTELACION_MIN = 30;                               // minutos mínimos de anticipación (la página pide 60; aquí se deja holgura)
 const MAX_CITAS_POR_CEL = 3;                             // citas pendientes a futuro por celular
-const HORARIO_SEMANA = [8 * 60, 17 * 60 + 30], HORARIO_MIERCOLES = [8 * 60, 18 * 60], HORARIO_FESTIVO = [9 * 60, 12 * 60 + 30];   // igual al Perfil de Google y a js/horario.js (4-dic-2026)
+const HORARIO_SEMANA = [8 * 60, 17 * 60 + 30], HORARIO_MIERCOLES = [8 * 60, 17 * 60 + 30], HORARIO_FESTIVO = [9 * 60, 12 * 60 + 30];   // igual al Perfil de Google y a js/horario.js (4-dic-2026)
 function hojaCitas_(crear) {
   const ss = SpreadsheetApp.openById(SHEET_ID); let sh = ss.getSheetByName(HOJA_CITAS);
   if (!sh && crear) {

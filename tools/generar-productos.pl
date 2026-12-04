@@ -51,6 +51,12 @@ my @VISC = ([qr/^(0W|5W)-?\d/, 'Es una viscosidad delgada en frío, propia de mo
             [qr/^15W-?40/, 'Es la viscosidad clásica de los motores diésel de camionetas y camiones, y también la usan motores a gasolina con kilometraje: fíjate que la norma del envase sea la de tu motor (diésel o gasolina).'],
             [qr/^(20W|25W)-?\d/, 'Es una viscosidad gruesa, para motores con kilometraje, carburados o con más holgura; un motor moderno que pide 5W30 o 10W30 no debe usarla.'],
             [qr/^SAE\s*(40|50)/, 'Es un aceite monogrado, usado en motores diésel de trabajo pesado y en motores antiguos.']);
+# Uso de cada viscosidad en aceites para MOTO (páginas de producto «am»; no inventa normas del envase)
+my @VISCM = ([qr/^25W-?60/, 'Es una viscosidad muy gruesa, para motores de moto con mucho desgaste o que trabajan muy calientes; úsala solo si el manual la indica.'],
+             [qr/^(20W|25W)-?50/, 'Es la viscosidad más común en las motos de trabajo y de baja y media cilindrada en Colombia, sobre todo en motores enfriados por aire o con kilometraje.'],
+             [qr/^(5W|10W)-?(30|40)/, 'Es más delgada en frío: la piden muchas motos modernas, de inyección o de mayor cilindrada, y varias scooter.'],
+             [qr/^(10W|15W)-?50/, 'La piden algunas motos de mayor cilindrada o de alto rendimiento que trabajan más calientes; úsala solo si el manual la indica.']);
+sub uso_visc_m { my $x = shift // ''; for (@VISCM) { return $_->[1] if $x =~ $_->[0] } '' }
 sub uso_visc { my $x = shift // ''; for (@VISC) { return $_->[1] if $x =~ $_->[0] } '' }
 my %LIQ = map { $_ => 1 } qw(ac am vh ref adi fre bel);   # solo en estas tiene sentido «presentación» y «litros»
 
@@ -209,7 +215,10 @@ sub textos {
     push @P, "El $n es un aceite " . ($dos ? 'para motores de dos tiempos (2T)' : "$t para motos de cuatro tiempos (4T)" =~ s/^ //r) . ($x && !$dos ? " de viscosidad $x" : '') . "$dm" . ($envase ? ", en $envase" : '') . '.';
     push @P, $dos ? 'El aceite 2T se mezcla con la gasolina o va al depósito de la bomba de aceite, según tu moto: revisa en el manual la proporción recomendada.'
                   : 'Las motos con embrague en baño de aceite necesitan un aceite para moto (norma JASO MA): un aceite de carro puede hacer patinar el embrague. Revisa en el manual la viscosidad que pide tu moto.';
+    if (!$dos and my $u = uso_visc_m($x)) { push @P, "¿Para qué moto sirve un aceite $x? $u"; push @faq, ["¿Para qué moto sirve el aceite $x?", "$u Ponle siempre la viscosidad que pide el manual de tu moto."] }
+    push @P, 'Si tu moto es scooter automática, revisa en el manual si pide norma JASO MA o JASO MB y compárala con la del envase.' if !$dos && $n =~ /SCOOTER/i;
     push @P, 'En Multiservicios JRG lo puedes llevar o hacer el cambio de aceite de tu moto en el taller, con el filtro si tu modelo lo usa.';
+    push @faq, ['¿Cada cuánto se cambia el aceite de la moto?', 'Lo que diga el manual de tu moto. Como referencia, en el taller usamos mineral cada 5.000 km, semisintético cada 7.000 km y sintético cada 10.000 km, o por tiempo si la moto rueda poco. Si trabajas en ella todo el día (domicilios, mensajería), ese kilometraje llega rápido: revisa el nivel cada semana.'] unless $dos;
     push @faq, ['¿Le sirve a mi moto?', 'Revisa en el manual la viscosidad y la norma. Si no lo tienes a mano, escríbenos con la marca, el modelo y el cilindraje de tu moto y te decimos cuál le sirve.'];
   } elsif ($c eq 'vh') {
     my $atf = $n =~ /\bATF\b|DEXRON|MERCON/i; my $hid = $n =~ /HIDRAUL|HYDRAUL/i;
@@ -587,16 +596,21 @@ $DONDE},
      ['¿Guardan el historial de mis cambios?', 'Sí. Cada cambio queda con tu placa y lo consultas en tu tarjeta de cambio en la página.'] ] },
 
  { path => '/servicios/cambio-de-aceite-moto/', nombre => 'Cambio de aceite para moto', svc => 'Cambio de aceite para moto',
-   title => 'Cambio de aceite para moto en Bogotá | Multiservicios JRG',
+   title => 'Cambio de aceite para moto en Bogotá: 4T, 2T y precios | Multiservicios JRG',
    meta  => 'Cambio de aceite para moto 4T y 2T en Bogotá (Hacienda Los Molinos): Motul, Mobil, Castrol, Liqui Moly y más. Aceites para moto desde ' . money($moto_min) . ' el cuarto.',
    h1 => 'Cambio de aceite para moto en Bogotá', lead => 'Aceite para moto de 4 tiempos y 2 tiempos, con la viscosidad que pide tu moto y registro del cambio con tu placa.',
    wa => 'Hola Multiservicios JRG, quiero cotizar el cambio de aceite de mi moto.',
    body => qq{<h2>Aceite de moto, no de carro</h2><p>Las motos con embrague en baño de aceite necesitan aceite para moto (norma JASO MA). El de carro puede hacer patinar el embrague. Por eso manejamos aceites 4T específicos para moto y aceites 2T para motores de dos tiempos.</p>
 <h2>¿Cuánto vale?</h2><p>Los aceites para moto empiezan en } . money($moto_min) . qq{ el cuarto. Mira marcas, viscosidades y precios en <a href="/productos/aceites-moto/">aceites para moto</a> o cotiza con el modelo de tu moto en el <a href="/cotizar/">cotizador</a>.</p>
-<h2>¿Cada cuánto?</h2><p>Sigue lo que indica el manual de tu moto. Como referencia usamos las mismas reglas del taller: mineral cada 5.000 km, semisintético cada 7.000 km y sintético cada 10.000 km, o por tiempo si la moto rueda poco.</p>
+<h2>¿Qué aceite le pongo a mi moto?</h2><p>La viscosidad y la norma las indica el manual. Las más comunes son <b>20W50</b>, en motos de trabajo y de baja y media cilindrada, y <b>10W40</b> o <b>10W30</b>, en motos más modernas y scooter. Si tu moto es de cambios, busca en el envase la norma <b>JASO MA o MA2</b>; las scooter automáticas pueden pedir <b>JASO MB</b>. Tenemos Motul, Castrol, Yamalube, Honda, Mobil, Liqui Moly, Shell, Repsol y Terpel, en cuarto y algunos en medio cuarto.</p>
+<h2>¿Cada cuánto?</h2><p>Sigue lo que indica el manual de tu moto. Como referencia usamos las mismas reglas del taller: mineral cada 5.000 km, semisintético cada 7.000 km y sintético cada 10.000 km, o por tiempo si la moto rueda poco. Si haces domicilios o mensajería, ese kilometraje se cumple en pocas semanas: revisa el nivel cada semana y no dejes pasar el cambio. Lee la guía <a href="/blog/aceite-para-moto-4t-y-2t/">aceite para moto 4T y 2T</a>.</p>
 <h2>Dónde estamos</h2>$DONDE},
    faq => [ ['¿Puedo usar aceite de carro en mi moto?', 'No es recomendable en motos con embrague en baño de aceite: necesitan aceite para moto (JASO MA) para que el embrague no patine.'],
-            ['¿Cuánto vale el aceite para moto?', 'Desde ' . money($moto_min) . ' el cuarto, según la marca y la viscosidad.'] ] },
+            ['¿Cuánto vale el aceite para moto?', 'Desde ' . money($moto_min) . ' el cuarto, según la marca y la viscosidad.'],
+            ['¿Qué aceite le pongo a mi moto?', 'El que pide el manual: viscosidad (20W50, 10W40, 10W30…) y norma JASO. Si no lo tienes, escríbenos por WhatsApp con la marca, el modelo y el cilindraje y te decimos cuál le sirve.'],
+            ['¿Es mejor 20W50 o 10W40 para la moto?', 'Ninguno es mejor para todas: el 20W50 es más grueso y lo piden muchas motos de trabajo y de motor enfriado por aire; el 10W40 es más delgado en frío y lo piden motos más modernas. Ponle el que indica el manual.'],
+            ['¿Qué aceite usa una scooter?', 'Depende del modelo: muchas piden 10W30 o 10W40, y algunas automáticas, norma JASO MB en lugar de MA. Revisa el manual o la tapa del aceite.'],
+            ['¿Cada cuánto cambio el aceite si hago domicilios?', 'Por kilometraje, igual que cualquier moto (mineral 5.000 km, semisintético 7.000, sintético 10.000, o lo que diga el manual). Como recorres mucho, llega rápido: revisa el nivel cada semana.'] ] },
 
  { path => '/servicios/cambio-de-pastillas-de-frenos/', nombre => 'Cambio de pastillas de frenos', svc => 'Cambio de pastillas de frenos',
    title => 'Cambio de pastillas de frenos en Bogotá | Multiservicios JRG',

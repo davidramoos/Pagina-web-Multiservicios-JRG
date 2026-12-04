@@ -671,6 +671,27 @@ push @SV, { path => '/consejos/', nombre => 'Consejos', title => 'Consejos para 
   wa => 'Hola Multiservicios JRG, tengo una pregunta sobre mi vehículo.', img => '/img/bolt.webp',
   body => '<p class="sv-indice">' . join(' · ', map { '<a href="#' . slug($_) . '">' . esc($_) . '</a>' } grep { $porg{$_} } @GORD) . "</p>$cbody", faq => \@faqc };
 
+# ---- BLOG (3-dic-2026): artículos en tools/blog.pl, imágenes en img/blog/ (tools/blog-imagenes.py) ----
+my $BLOGREF = do "$FindBin::Bin/blog.pl"; die "no pude leer tools/blog.pl: " . ($@ || $!) unless ref $BLOGREF eq 'ARRAY';
+my @BL = @$BLOGREF;
+my %MON = (%PS, fi_min => $fi_min, fa_min => $fa_min, moto_min => $moto_min, pmin => $pmin);
+my %BLS; for my $a (@BL) { die "artículo repetido $a->{slug}" if $BLS{$a->{slug}}++; die "falta la imagen img/blog/$a->{slug}.svg (correr tools/blog-imagenes.py)" unless -f "$ROOT/img/blog/$a->{slug}.svg" }
+my %MESES = (1=>'enero',2=>'febrero',3=>'marzo',4=>'abril',5=>'mayo',6=>'junio',7=>'julio',8=>'agosto',9=>'septiembre',10=>'octubre',11=>'noviembre',12=>'diciembre');
+my $fecha_txt = sub { my ($y, $m, $d) = split /-/, shift; ($d + 0) . " de $MESES{$m + 0} de $y" };
+my $bl_money = sub { my $h = shift; $h =~ s/\{\{money:([\w-]+)\}\}/exists $MON{$1} ? money($MON{$1}) : die "precio desconocido en el blog: $1\n"/ge; $h };
+for my $a (@BL) {
+  my $h = $bl_money->($a->{body});
+  $h =~ s{<bolt>(.*?)</bolt>}{<aside class="bl-bolt"><img src="/img/bolt.webp" alt="Bolt, la mascota de Multiservicios JRG" width="96" height="105" loading="lazy"><div><b>Bolt dice</b><p>$1</p></div></aside>}gs;
+  $h =~ s{<dato t="([^"]*)">(.*?)</dato>}{<div class="bl-dato"><b>$1</b><p>$2</p></div>}gs;
+  my (@toc, %ids);
+  $h =~ s{<h2>(.*?)</h2>}{ my $t = $1; (my $p = $t) =~ s/<[^>]+>//g; my $id = slug($p); $id = substr($id, 0, 60); $id =~ s/-$//; $id .= '-' . (++$ids{$id}) if $ids{$id}++; push @toc, [$id, $p]; qq{<h2 id="$id">$t</h2>} }ge;
+  $a->{html} = $h; $a->{toc} = \@toc;
+  $a->{faq} = [ map { [$_->[0], $bl_money->($_->[1])] } @{ $a->{faq} || [] } ];
+  (my $txt = $h) =~ s/<[^>]+>/ /g; my $n = () = $txt =~ /\S+/g; $a->{min} = $n / 200 < 3 ? 3 : int($n / 200 + 0.5); $a->{palabras} = $n;
+  $a->{url} = "/blog/$a->{slug}/";
+}
+my $bl_card = sub { my ($a, $cls) = @_; '<a class="bl-card2' . ($cls ? " $cls" : '') . '" href="' . $a->{url} . '" data-cat="' . slug($a->{cat}) . '"><img src="/img/blog/' . $a->{slug} . '.svg" width="1200" height="630" loading="lazy" alt=""><span class="bl-c">' . esc($a->{cat}) . '</span><h3>' . esc($a->{h1}) . '</h3><p>' . esc($a->{lead}) . '</p><b>Leer · ' . $a->{min} . ' min ›</b></a>' };
+
 # ---- generar ----
 my @SVURL;
 for my $s (@SV) {
@@ -687,6 +708,8 @@ for my $s (@SV) {
   my $bc = join('<span>›</span>', map { $_ == $#migas ? '<b>' . esc($migas[$_]{n}) . '</b>' : '<a href="' . $migas[$_]{u} . '">' . esc($migas[$_]{n}) . '</a>' } 0 .. $#migas);
   my $faqH = @{ $s->{faq} } ? '<section class="wrap sv-faq pp-faq"><h2>Preguntas frecuentes</h2>' . join('', map { '<details><summary>' . esc($_->[0]) . '</summary><p>' . esc($_->[1]) . '</p></details>' } @{ $s->{faq} }) . '</section>' : '';
   my $otros = join('', map { '<a href="' . $_->{path} . '">' . esc($_->{nombre}) . '</a>' } grep { $_->{path} ne $s->{path} && $_->{svc} } @SV);
+  my @blr = $s->{path} eq '/consejos/' || $s->{path} eq '/servicios/' ? @BL[0 .. 5] : grep { my $a = $_; grep { $_ eq $s->{path} } @{ $a->{rel} } } @BL;
+  my $delblog = @blr ? '<section class="wrap bl-rel"><h2>Del blog</h2><div class="bl-cards">' . join('', map { $bl_card->($_) } @blr[0 .. ($#blr < 2 ? $#blr : 2)]) . '</div><p><a class="btn blue" href="/blog/">Ver todos los artículos</a></p></section>' : '';
   my $html = qq{<!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>} . esc($s->{title}) . qq{</title><meta name="description" content="} . esc($s->{meta}) . qq{"><link rel="canonical" href="$url"><meta name="theme-color" content="#0A2A66">$FAVICON
@@ -700,7 +723,8 @@ $HEADS
   . ($s->{img} ? '<img src="' . $s->{img} . '" alt="Bolt, la mascota de Multiservicios JRG, en el taller" width="320" height="350" loading="lazy">' : '') . qq{</section>
 <section class="wrap sv-body">$s->{body}</section>
 $faqH
-<section class="wrap sv-otros"><h2>Otros servicios</h2><nav class="sv-links"><a href="/servicios/">Todos los servicios</a>$otros<a href="/consejos/">Consejos</a><a href="/productos/">Tienda</a></nav></section>
+$delblog
+<section class="wrap sv-otros"><h2>Otros servicios</h2><nav class="sv-links"><a href="/servicios/">Todos los servicios</a>$otros<a href="/consejos/">Consejos</a><a href="/blog/">Blog</a><a href="/productos/">Tienda</a></nav></section>
 </main>
 $FOOT
 <script src="/js/horario.js?v=$VER" defer></script>
@@ -712,10 +736,101 @@ $FOOT
 }
 print "páginas de servicios y consejos: ", scalar(@SV), "\n";
 
+# ---- páginas del BLOG: /blog/ y /blog/<slug>/ ----
+my $ORG = { '@type' => 'Organization', '@id' => "$DOMAIN/#negocio", name => 'Multiservicios JRG', url => "$DOMAIN/", logo => { '@type' => 'ImageObject', url => "$DOMAIN/img/tienda/logomultijrg.webp" } };
+my $bl_page = sub { my (%o) = @_;
+  my $url = $DOMAIN . $o{path};
+  my $bc = join('<span>›</span>', map { $_ == $#{ $o{migas} } ? '<b>' . esc($o{migas}[$_]{n}) . '</b>' : '<a href="' . $o{migas}[$_]{u} . '">' . esc($o{migas}[$_]{n}) . '</a>' } 0 .. $#{ $o{migas} });
+  my $ld = $ld_enc->({ '@context' => 'https://schema.org', '@graph' => [
+    { '@type' => 'BreadcrumbList', itemListElement => [ map { { '@type' => 'ListItem', position => $_ + 1, name => $o{migas}[$_]{n}, item => $DOMAIN . $o{migas}[$_]{u} } } 0 .. $#{ $o{migas} } ] }, @{ $o{graph} } ] });
+  my $html = qq{<!DOCTYPE html>
+<html lang="es-CO"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>} . esc($o{title}) . qq{</title><meta name="description" content="} . esc($o{meta}) . qq{"><link rel="canonical" href="$url"><meta name="theme-color" content="#0A2A66">$FAVICON
+<meta name="robots" content="index,follow,max-image-preview:large">} . ($o{kw} ? '<meta name="keywords" content="' . esc($o{kw}) . '">' : '') . qq{<meta property="og:type" content="$o{ogtype}"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Multiservicios JRG"><meta property="og:title" content="} . esc($o{title}) . qq{"><meta property="og:description" content="} . esc($o{meta}) . qq{"><meta property="og:url" content="$url"><meta property="og:image" content="$o{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">$o{extra}
+<link rel="alternate" type="application/rss+xml" title="Blog de Multiservicios JRG" href="/blog/rss.xml">
+<script type="application/ld+json">$ld</script>
+<link rel="stylesheet" href="/css/styles.css?v=$CSSV"></head><body class="pp-body bl-page"><a class="skip" href="#main">Saltar al contenido</a>
+$HEADS
+<main id="main" tabindex="-1">
+<nav class="pp-bc wrap" aria-label="Estás en">$bc</nav>
+$o{main}
+</main>
+$FOOT
+<script src="/js/horario.js?v=$VER" defer></script>
+<script>document.querySelector('a.skip').addEventListener('click',function(e){e.preventDefault();var m=document.getElementById('main');m.focus();m.scrollIntoView()});
+document.querySelectorAll('.bl-copiar').forEach(function(b){b.addEventListener('click',function(){var u=location.href.split('#')[0];(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){b.textContent='¡Enlace copiado!'},function(){prompt('Copia el enlace:',u)})})});
+document.querySelectorAll('.bl-filtros button').forEach(function(b){b.addEventListener('click',function(){var c=b.dataset.c;document.querySelectorAll('.bl-filtros button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.bl-lista .bl-card2').forEach(function(k){k.hidden=c&&k.dataset.cat!==c})})});</script>
+</body></html>
+};
+  my $dir = $ROOT . $o{path}; make_path($dir); wr("$dir/index.html", $html);
+};
+my @BLURL;
+for my $i (0 .. $#BL) {
+  my $a = $BL[$i];
+  my @rel = grep { $_ != $a } ((grep { $_->{cat} eq $a->{cat} } @BL), @BL[$i + 1 .. $#BL], @BL[0 .. $i]);
+  my %vis; @rel = grep { !$vis{$_->{slug}}++ } @rel; @rel = @rel[0 .. 2];
+  my $img = "$DOMAIN/img/blog/$a->{slug}.jpg";
+  my $wa = esc($WAURL->($a->{wa} || 'Hola Multiservicios JRG, leí el blog y tengo una pregunta.'));
+  my $share = urlenc("$DOMAIN$a->{url}");
+  my %RELN = ('/cambio-de-aceite-bogota/' => 'Cambio de aceite en Bogotá', '/cotizar/' => 'Cotizar mi cambio', '/registro/' => 'Mi tarjeta de cambio', '/contacto/' => 'Agendar cita', '/liquidos/' => 'Cambio de líquidos', '/consejos/' => 'Consejos de Bolt');
+  my $relsv = join('', map { my $p = $_; my ($s) = grep { $_->{path} eq $p } @SV; my $n = $s ? $s->{nombre} : $RELN{$p}; if (!$n && $p =~ m{^/productos/([^/]+)/$}) { my ($k) = grep { $CATF{$_} eq $1 } keys %CATF; $n = $k ? $CATN{$k} : undef }
+    $n ? '<a href="' . $p . '">' . esc($n) . '</a>' : () } @{ $a->{rel} });
+  my $faqH = @{ $a->{faq} } ? '<section class="bl-faq pp-faq"><h2 id="preguntas-frecuentes">Preguntas frecuentes</h2>' . join('', map { '<details><summary>' . esc($_->[0]) . '</summary><p>' . esc($_->[1]) . '</p></details>' } @{ $a->{faq} }) . '</section>' : '';
+  my $toc = '<nav class="bl-toc" aria-label="En este artículo"><b>En este artículo</b><ol>' . join('', map { '<li><a href="#' . $_->[0] . '">' . esc($_->[1]) . '</a></li>' } @{ $a->{toc} }) . ($faqH ? '<li><a href="#preguntas-frecuentes">Preguntas frecuentes</a></li>' : '') . '</ol></nav>';
+  my $main = qq{<article class="wrap bl-art">
+<header class="bl-head"><a class="bl-cat" href="/blog/#} . slug($a->{cat}) . '">' . esc($a->{cat}) . '</a><h1>' . esc($a->{h1}) . '</h1><p class="lead">' . esc($a->{lead}) . qq{</p>
+<div class="bl-meta"><img src="/img/bolt.webp" width="44" height="48" alt=""><span>Por el equipo de <b>Multiservicios JRG</b> (y Bolt)<br><time datetime="$a->{fecha}">} . $fecha_txt->($a->{fecha}) . "</time> · $a->{min} min de lectura</span></div></header>
+<figure class=\"bl-hero\"><img src=\"/img/blog/$a->{slug}.svg\" width=\"1200\" height=\"630\" alt=\"Ilustración: " . esc($a->{h1}) . qq{" fetchpriority="high"></figure>
+<div class="bl-layout"><div class="bl-body">
+$toc
+$a->{html}
+$faqH
+<div class="bl-share"><b>¿Te sirvió? Compártelo:</b><a class="wa" href="https://wa.me/?text=} . urlenc($a->{h1} . ' ') . $share . qq{" target="_blank" rel="noopener">WhatsApp</a><a class="fb" href="https://www.facebook.com/sharer/sharer.php?u=$share" target="_blank" rel="noopener">Facebook</a><a class="x" href="https://twitter.com/intent/tweet?url=$share&amp;text=} . urlenc($a->{h1}) . qq{" target="_blank" rel="noopener">X</a><button type="button" class="bl-copiar">Copiar enlace</button></div>
+</div>
+<aside class="bl-side"><div class="bl-sidecard"><img src="/img/bolt.webp" width="120" height="131" alt="Bolt, la mascota de Multiservicios JRG" loading="lazy"><b>¿Te toca el cambio?</b><p>Cotiza en línea con tu marca y modelo, o escríbenos. Estamos en Hacienda Los Molinos, sur de Bogotá.</p><a class="btn red" href="/cotizar/">Cotizar mi cambio</a><a class="btn wa" href="$wa" target="_blank" rel="noopener">WhatsApp</a></div>
+} . ($relsv ? '<div class="bl-sidecard bl-sidelinks"><b>Te puede servir</b>' . $relsv . '</div>' : '') . qq{</aside></div>
+</article>
+<section class="wrap bl-banda"><div><h2>Haz tu cambio de aceite en el sur de Bogotá</h2>$DONDE</div>} . $CTA->($a->{wa} || 'Hola Multiservicios JRG, quiero cotizar un cambio de aceite.') . qq{</section>
+<section class="wrap bl-rel"><h2>Sigue leyendo</h2><div class="bl-cards">} . join('', map { $bl_card->($_) } @rel) . qq{</div><p><a class="btn blue" href="/blog/">Ver todos los artículos</a></p></section>};
+  my @graph = ({ '@type' => 'BlogPosting', '@id' => "$DOMAIN$a->{url}#articulo", headline => $a->{h1}, name => $a->{title}, description => $a->{meta}, image => [$img, "$DOMAIN/img/blog/$a->{slug}.svg"],
+    datePublished => $a->{fecha}, dateModified => $HOY, inLanguage => 'es-CO', articleSection => $a->{cat}, keywords => $a->{kw}, wordCount => $a->{palabras},
+    author => $ORG, publisher => $ORG, mainEntityOfPage => "$DOMAIN$a->{url}", isPartOf => { '@type' => 'Blog', '@id' => "$DOMAIN/blog/#blog" }, about => { '@type' => 'Thing', name => 'Mantenimiento automotriz' } });
+  push @graph, { '@type' => 'FAQPage', mainEntity => [ map { { '@type' => 'Question', name => $_->[0], acceptedAnswer => { '@type' => 'Answer', text => $_->[1] } } } @{ $a->{faq} } ] } if @{ $a->{faq} };
+  $bl_page->(path => $a->{url}, title => "$a->{title} | Multiservicios JRG", meta => $a->{meta}, kw => $a->{kw}, ogtype => 'article', img => $img,
+    extra => qq{<meta property="article:published_time" content="$a->{fecha}"><meta property="article:section" content="} . esc($a->{cat}) . '">',
+    migas => [{ n => 'Inicio', u => '/' }, { n => 'Blog', u => '/blog/' }, { n => $a->{h1}, u => $a->{url} }], graph => \@graph, main => $main);
+  push @BLURL, $a->{url};
+}
+{ # índice del blog
+  my %cats; my @cats = grep { !$cats{$_}++ } map { $_->{cat} } @BL;
+  my $fil = '<div class="bl-filtros" role="group" aria-label="Filtrar por tema"><button type="button" class="on" data-c="">Todos (' . scalar(@BL) . ')</button>' . join('', map { my $c = $_; '<button type="button" id="' . slug($c) . '" data-c="' . slug($c) . '">' . esc($c) . ' (' . scalar(grep { $_->{cat} eq $c } @BL) . ')</button>' } @cats) . '</div>';
+  my $main = qq{<section class="wrap bl-ihero"><div><span class="bl-kicker">Blog del taller</span><h1>Blog de cambio de aceite y mantenimiento</h1><p class="lead">Guías claras y prácticas sobre aceite, filtros, líquidos y cuidado de carros, camionetas, camiones, taxis y motos, escritas por el taller Multiservicios JRG en el sur de Bogotá. Con consejos de Bolt, nuestra mascota.</p>} . $CTA->('Hola Multiservicios JRG, leí el blog y tengo una pregunta.') . qq{</div><img src="/img/bolt.webp" width="300" height="328" alt="Bolt, la mascota de Multiservicios JRG, en el taller"></section>
+<section class="wrap bl-destacado">} . $bl_card->($BL[0], 'grande') . qq{</section>
+<section class="wrap"><h2 class="bl-h2">Todos los artículos</h2>$fil<div class="bl-cards bl-lista">} . join('', map { $bl_card->($_) } @BL[1 .. $#BL]) . qq{</div></section>
+<section class="wrap bl-banda"><div><h2>¿Prefieres que lo revisemos nosotros?</h2>$DONDE</div>} . $CTA->('Hola Multiservicios JRG, quiero cotizar un cambio de aceite.') . '</section>';
+  my @graph = ({ '@type' => 'Blog', '@id' => "$DOMAIN/blog/#blog", name => 'Blog de Multiservicios JRG', url => "$DOMAIN/blog/", inLanguage => 'es-CO', publisher => $ORG,
+    description => 'Guías de cambio de aceite, filtros y líquidos para carros, motos, taxis y camiones en Bogotá.',
+    blogPost => [ map { { '@type' => 'BlogPosting', headline => $_->{h1}, url => "$DOMAIN$_->{url}", datePublished => $_->{fecha}, image => "$DOMAIN/img/blog/$_->{slug}.jpg" } } @BL ] });
+  $bl_page->(path => '/blog/', title => 'Blog de cambio de aceite y mantenimiento automotriz en Bogotá | Multiservicios JRG',
+    meta => 'Cada cuánto cambiar el aceite, mineral o sintético, filtros, valvulina, frenos y refrigerante: ' . scalar(@BL) . ' guías del taller para carros, motos, taxis y camiones en Bogotá.',
+    kw => 'blog cambio de aceite, mantenimiento automotriz, consejos aceite carro, aceite moto, taller Bogotá', ogtype => 'website', img => "$DOMAIN/img/tienda/og-multiservicios-jrg.jpg", extra => '',
+    migas => [{ n => 'Inicio', u => '/' }, { n => 'Blog', u => '/blog/' }], graph => \@graph, main => $main);
+  unshift @BLURL, '/blog/';
+  # RSS
+  my $x = sub { my $s = shift; $s =~ s/&/&amp;/g; $s =~ s/</&lt;/g; $s =~ s/>/&gt;/g; $s };
+  wr("$ROOT/blog/rss.xml", qq{<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Blog de Multiservicios JRG</title><link>$DOMAIN/blog/</link><description>Guías de cambio de aceite y mantenimiento en Bogotá</description><language>es-co</language>\n}
+    . join('', map { my ($y, $m, $d) = split /-/, $_->{fecha}; my $pd = strftime('%a, %d %b %Y 12:00:00 -0500', 0, 0, 12, $d, $m - 1, $y - 1900);
+      "<item><title>" . $x->($_->{h1}) . "</title><link>$DOMAIN$_->{url}</link><guid>$DOMAIN$_->{url}</guid><pubDate>$pd</pubDate><description>" . $x->($_->{meta}) . "</description></item>\n" } @BL) . "</channel></rss>\n");
+}
+print "blog: ", scalar(@BL), " artículos\n";
+
 my $sm2 = rd("$ROOT/sitemap.xml");
 $sm2 =~ s{\n?<!--servicios-->.*?<!--/servicios-->}{}s;
 my $bl2 = "\n<!--servicios-->\n" . join('', map { "<url><loc>$DOMAIN$_</loc><lastmod>$HOY</lastmod><changefreq>weekly</changefreq><priority>" . ($_ eq '/cambio-de-aceite-bogota/' ? '0.9' : '0.7') . "</priority></url>\n" } @SVURL) . '<!--/servicios-->';
 $sm2 =~ s{\n<!--productos-->}{$bl2\n<!--productos-->} or die "sitemap.xml sin bloque de productos";
+$sm2 =~ s{\n?<!--blog-->.*?<!--/blog-->}{}s;
+my $bl3 = "\n<!--blog-->\n" . join('', map { "<url><loc>$DOMAIN$_</loc><lastmod>$HOY</lastmod><changefreq>monthly</changefreq><priority>" . ($_ eq '/blog/' ? '0.8' : '0.7') . "</priority></url>\n" } @BLURL) . '<!--/blog-->';
+$sm2 =~ s{\n<!--servicios-->}{$bl3\n<!--servicios-->} or die "sitemap.xml sin bloque de servicios";
 wr("$ROOT/sitemap.xml", $sm2);
-print "sitemap: ", scalar(@SVURL), " servicios y consejos\n";
+print "sitemap: ", scalar(@SVURL), " servicios y consejos, ", scalar(@BLURL), " del blog\n";
 }

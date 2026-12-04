@@ -69,7 +69,7 @@ $base =~ s{(<a\b)([^>]*>)}{
 print "hrefs agregados: $nrepl\n";
 
 # ---------- 2) Agregar canonical a la portada (index.html en vivo), si no lo tiene ----------
-my $home_old = q{<title>Cambio de aceite y lubricación en Bogotá | Multiservicios JRG</title><meta name="description" content="Cambio de aceite con máquina de succión, filtros, frenos, engrase y tienda de lubricantes para carro, moto y camión en Bogotá. Cotiza en línea y consulta el historial de tu vehículo con tu placa.">};
+my $home_old = q{<title>Cambio de aceite y lubricación en Bogotá | Multiservicios JRG</title><meta name="description" content="Cambio de aceite en el sur de Bogotá (Hacienda Los Molinos) con máquina de succión: filtros, frenos, líquidos y lubricantes para carro, moto, taxi y camión. Cotiza en línea.">};
 if (index($base, qq{<link rel="canonical" href="$DOMAIN/">}) >= 0) {
   print "index.html: canonical ya estaba\n";
 } else {
@@ -83,8 +83,8 @@ print $outh $base;
 close $outh;
 
 # ---------- 3) Anclas compartidas para las páginas clon ----------
-my $anchor_head = q{<title>Cambio de aceite y lubricación en Bogotá | Multiservicios JRG</title><meta name="description" content="Cambio de aceite con máquina de succión, filtros, frenos, engrase y tienda de lubricantes para carro, moto y camión en Bogotá. Cotiza en línea y consulta el historial de tu vehículo con tu placa.">};
-my $anchor_og   = q{<meta property="og:title" content="Multiservicios JRG: cambio de aceite, lubricación y tienda automotriz en Bogotá"><meta property="og:description" content="Cambio de aceite con máquina de succión, filtros, frenos, engrase y tienda de lubricantes para carro, moto y camión en Bogotá. Cotiza en línea y consulta el historial de tu vehículo con tu placa."><meta property="og:url" content="https://multiserviciosjrg.com/">};
+my $anchor_head = q{<title>Cambio de aceite y lubricación en Bogotá | Multiservicios JRG</title><meta name="description" content="Cambio de aceite en el sur de Bogotá (Hacienda Los Molinos) con máquina de succión: filtros, frenos, líquidos y lubricantes para carro, moto, taxi y camión. Cotiza en línea.">};
+my $anchor_og   = q{<meta property="og:title" content="Multiservicios JRG: cambio de aceite, lubricación y tienda automotriz en Bogotá"><meta property="og:description" content="Cambio de aceite en el sur de Bogotá (Hacienda Los Molinos) con máquina de succión: filtros, frenos, líquidos y lubricantes para carro, moto, taxi y camión. Cotiza en línea."><meta property="og:url" content="https://multiserviciosjrg.com/">};
 my ($navver) = $base =~ m{<script src="js/navidad\.js\?v=([0-9a-z]+)" defer></script>};
 die "no encontre la version de js/navidad.js en index.html" unless $navver;
 my $anchor_boot_tag = qq{<script src="js/navidad.js?v=$navver" defer></script>};

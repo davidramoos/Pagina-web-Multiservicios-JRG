@@ -128,13 +128,14 @@ my $HORARIO = 'lunes a sábado de 8:00 a.m. a 5:30 p.m. (miércoles desde las 7:
 my @main = (
  { folder=>'cotizar', view=>'cotizar', anchor=>$anchor_cotizar,
    title=>'Cotizar cambio de aceite en Bogotá: precio al instante | Multiservicios JRG',
-   meta=>'¿Cuánto cuesta el cambio de aceite de tu carro, moto o camioneta? Elige el vehículo, el aceite y los filtros y mira el precio al instante. Mano de obra gratis con el cambio completo.',
+   meta=>'¿Cuánto cuesta el cambio de aceite? Elige vehículo, aceite y filtros y mira el precio al instante. Mano de obra gratis con el cambio completo. Sur de Bogotá.',
    h2=>'Cotizador de cambio de aceite en Bogotá',
    p1=>'En Multiservicios JRG cotizas tu cambio de aceite en línea, sin filas ni llamadas: eliges tu vehículo y el aceite —mineral, semisintético o sintético— y el cotizador te muestra el valor exacto, con filtros incluidos si los necesitas.',
    p2=>'Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra no tiene costo. Usamos máquina de succión, así que el aceite usado sale limpio, sin derrames ni demoras. Si ya eres cliente, consulta tu historial con tu placa y mira cuándo te toca el próximo cambio. Mira ejemplos de precios en <a href="/cambio-de-aceite-bogota/">cambio de aceite en Bogotá</a>. Lee también en el blog: <a href="/blog/cuantos-cuartos-de-aceite-lleva-mi-carro/">¿Cuántos cuartos de aceite lleva mi carro?</a>.',
    faq=>[['¿Cuánto vale un cambio de aceite?','Depende del aceite que elijas y de cuántos cuartos lleva tu motor. Elige tu vehículo en el cotizador y ves el valor exacto, con los filtros si los necesitas.'],
          ['¿Cobran la mano de obra?','No, cuando haces el cambio completo: aceite, filtro de aceite y filtro de aire.'],
          ['¿Cobran fracciones de cuarto?','No. Cobramos por cuartos enteros: si tu motor lleva 4 1/4 cuartos, se cobra como 4 (un galón).'],
+         ['¿Cuánto se demora el cambio de aceite?','Unos 30 minutos si es solo el aceite y unos 45 con filtros. Si agendas tu cita desde el cotizador, el horario ya tiene en cuenta ese tiempo.'],
          ['¿Necesito cita?',"Puedes llegar en nuestro horario ($HORARIO) o agendar tu cita desde el cotizador."],
          ['Ya cambié aquí, ¿qué hago?','Elige «Ya he cambiado acá» y busca tu placa: ves tus cambios anteriores y cuándo te toca el próximo.']] },
 
@@ -199,12 +200,17 @@ my @main = (
 # ---------- 5) Categorías de productos ----------
 my @cats = (
  { slug=>'aceites-carro', cat=>'ac',
-   title=>'Aceite para carro en Bogotá: 5W30, 10W30, 20W50 | Multiservicios JRG',
-   meta=>'Aceite mineral, semisintético y sintético para carro (5W30, 10W30, 15W40, 20W50): Mobil, Terpel, Chevron, Havoline, Castrol, ACDelco y más, con precio por cuarto y galón. Bogotá.',
+   title=>'Aceite para carro en Bogotá: 5W30, 10W30, 10W40, 20W50 | Multiservicios JRG',
+   meta=>'Aceite para carro 5W30, 10W30, 10W40, 15W40 y 20W50: mineral, semisintético y sintético de Mobil, Terpel, Chevron, Castrol y más, en el sur de Bogotá.',
    h1=>'Aceites para carro en Bogotá', intro=>'Aceite mineral, semisintético y sintético para carro, de las marcas que manejamos —ACDelco, Mobil, Chevron Havoline, Castrol y más—, sellado o a granel.',
    h2=>'Aceite de motor para carro: ¿cuál elegir?',
-   p1=>'El aceite mineral y a granel se cambia cada 5.000 km, el semisintético cada 7.000 km y el sintético cada 10.000 km (o por tiempo, si tu vehículo se controla así). Te ayudamos a elegir la viscosidad correcta según tu manual.',
-   p2=>'Puedes comprar el aceite solo o cotizar el cambio completo con filtro de aceite y de aire, con mano de obra gratis. Consulta el precio por cuarto o por galón. Lee también en el blog: <a href="/blog/cada-cuanto-cambiar-el-aceite/">¿Cada cuánto se debe cambiar el aceite del carro?</a>.' },
+   p1=>'El aceite mineral y a granel se cambia cada 5.000 km, el semisintético cada 7.000 km y el sintético cada 10.000 km (o por tiempo, si tu vehículo se controla así). La viscosidad la manda tu motor: los modernos suelen pedir 5W30 o 0W20; los de uso diario, 10W30 o 10W40; los diésel, 15W40, y los que tienen más kilometraje o son carburados, 20W50. Si tienes dudas, te ayudamos según tu manual.',
+   p2=>'Puedes comprar el aceite solo o cotizar el cambio completo con filtro de aceite y de aire, con mano de obra gratis. Consulta el precio por cuarto o por galón. Lee también en el blog: <a href="/blog/cada-cuanto-cambiar-el-aceite/">¿Cada cuánto se debe cambiar el aceite del carro?</a>, <a href="/blog/que-significa-la-viscosidad-del-aceite/">qué significa 20W50, 10W30 o 5W30</a> y <a href="/blog/aceite-mineral-semisintetico-o-sintetico/">aceite mineral, semisintético o sintético</a>.',
+   faq=>[['¿Qué aceite le pongo a mi carro?','El que pide el manual o el que viene marcado en la tapa del aceite del motor: viscosidad (por ejemplo 10W30) y norma (por ejemplo API SP). En el cotizador eliges la marca y el modelo y te mostramos los aceites que le sirven.'],
+         ['¿Es mejor 10W40 o 20W50?','No hay uno mejor para todos. El 10W40 es más delgado en frío y es común en carros de uso diario; el 20W50 es más grueso y se usa en motores con kilometraje, carburados o con más holgura. Pon el que pide tu motor: uno más grueso no protege más y en el arranque tarda más en llegar arriba.'],
+         ['¿5W30 o 10W30 en Bogotá?','Usa el que pide el manual. Las mañanas frías de Bogotá favorecen un aceite más delgado en frío (el número antes de la W), pero no hay que cambiar de viscosidad por la ciudad: si tu carro pide 10W30, ponle 10W30.'],
+         ['¿Venden el aceite por cuarto y por galón?','Sí. Muchos aceites los tenemos en cuarto y en galón, y también a granel. En el cotizador se arma la cantidad con galón y cuartos, que sale más económico.'],
+         ['¿Puedo mezclar dos aceites distintos?','Para completar el nivel en una emergencia es mejor eso que andar con poco aceite, pero luego haz el cambio completo con un solo aceite, de la viscosidad que pide tu motor.']] },
 
  { slug=>'aceites-moto', cat=>'am',
    title=>'Aceite para moto en Bogotá: 4T, 2T, 20W50, 10W40 | Multiservicios JRG',
@@ -395,7 +401,7 @@ for my $c (@cats) {
   my $new_h1p = qq{<h1>$c->{h1}</h1><p>$c->{intro}</p>};
   (my $anchor_new = $anchor_productos) =~ s/\Q$productos_h1p\E/$new_h1p/;
   die "no pude reemplazar h1/p de productos para $c->{slug}" if $anchor_new eq $anchor_productos;
-  $anchor_new .= seo_block($c->{h2},$c->{p1},$c->{p2});
+  $anchor_new .= seo_block($c->{h2},$c->{p1},$c->{p2},$c->{faq});   # faq opcional (visible + FAQPage)
   write_page(
     folder=>"productos/$c->{slug}",
     title=>$c->{title}, meta=>$c->{meta},

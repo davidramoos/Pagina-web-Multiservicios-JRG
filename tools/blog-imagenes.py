@@ -179,6 +179,38 @@ def chispas(pts):
 def gotas(pts, c=AMBER):
     return ''.join(drop(x, y, s, c) for x, y, s in pts)
 
+def pin(x, y, s=1, c=RED):
+    return g(x, y, s, f'<path d="M0 120C-60 40-90 0-90-40a90 90 0 0 1 180 0c0 40-30 80-90 160z" fill="{c}"/><circle cy="-40" r="38" fill="#fff"/>' + drop(0, -36, .3))
+
+def portapapeles(x, y, s=1):
+    lines = ''.join(f'<rect x="-60" y="{-60 + i*44}" width="26" height="26" rx="6" fill="{GREEN if i < 3 else "#C9D6EC"}"/><rect x="-22" y="{-52 + i*44}" width="{110 - (i % 2)*30}" height="12" rx="6" fill="#C9D6EC"/>' for i in range(5))
+    checks = ''.join(f'<path d="M-55 {-48 + i*44}l7 8 12-14" stroke="#fff" stroke-width="5" fill="none"/>' for i in range(3))
+    return g(x, y, s, f'<rect x="-100" y="-120" width="200" height="270" rx="18" fill="#fff"/><rect x="-45" y="-138" width="90" height="36" rx="10" fill="{INK}"/>{lines}{checks}')
+
+def turbo(x, y, s=1):
+    sp = ''.join(f'<path d="M0 0 L{math.cos(i*math.pi/4)*80:.0f} {math.sin(i*math.pi/4)*80:.0f}" stroke="#4F5F7C" stroke-width="10"/>' for i in range(8))
+    return g(x, y, s, f'<path d="M0-130a130 130 0 1 1-130 130h60a70 70 0 1 0 70-70z" fill="#8796B0"/><circle r="95" fill="#C9D6EC"/>{sp}<circle r="26" fill="{INK}"/>'
+             f'<rect x="90" y="-150" width="110" height="60" rx="12" fill="#8796B0"/><path d="M-200 60c40 0 60-30 80-10" stroke="{RED}" stroke-width="16" fill="none" stroke-linecap="round" opacity=".8"/>')
+
+def cilindro_gas(x, y, s=1, c=GREEN):
+    return g(x, y, s, f'<rect x="-60" y="-110" width="120" height="230" rx="56" fill="{c}"/><rect x="-22" y="-150" width="44" height="46" rx="8" fill="#8796B0"/><rect x="-36" y="-162" width="72" height="16" rx="6" fill="{INK}"/>'
+             f'<rect x="-40" y="-20" width="80" height="50" rx="8" fill="#fff"/><text y="16" text-anchor="middle" font-family="Arial Black,Arial" font-size="30" font-weight="900" fill="{c}">GNV</text>')
+
+def rayo(x, y, s=1, c=GOLD):
+    return g(x, y, s, f'<path d="M20-120L-60 20h50l-20 100 90-150h-55z" fill="{c}"/>')
+
+def lupa(x, y, s=1):
+    return g(x, y, s, '<circle r="80" fill="#CFE3FF" fill-opacity=".5" stroke="#fff" stroke-width="18"/><rect x="50" y="62" width="110" height="34" rx="17" fill="#fff" transform="rotate(45 50 62)"/>')
+
+def mancha(x, y, s=1, c=INK):
+    return g(x, y, s, f'<path d="M-120 0c0-40 60-60 110-50s130-10 130 40-70 60-130 50-110 0-110-40z" fill="{c}" opacity=".85"/>')
+
+def carretera():
+    return '<path d="M480 630L580 380h40l100 250z" fill="#061A44" opacity=".55"/><path d="M598 400h4l10 60h-24zM596 500h8l14 80h-36z" fill="#F2B705"/>'
+
+def etiqueta(x, y, txt, c=NAVY, w=240):
+    return f'<g transform="translate({x} {y})"><rect x="{-w/2}" y="-46" width="{w}" height="92" rx="24" fill="#fff"/><text y="20" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="54" fill="{c}">{txt}</text></g>'
+
 # ---------------- escenas (una por artículo) ----------------
 ESCENAS = {
  'cada-cuanto-cambiar-el-aceite': lambda: gauge(470, 330, 1.25, 70) + calendario(820, 340, 1.15) + drop(1040, 200, .55),
@@ -201,6 +233,36 @@ ESCENAS = {
  'liquido-hidraulico-de-la-direccion': lambda: timon(560, 320, 1.3) + drop(880, 300, .7, '#E05A6A') + chispas([(300, 160), (1000, 470)]),
  'mitos-del-cambio-de-aceite': lambda: burbuja(420, 270, 1.3, '?') + burbuja(780, 230, 1.0, '!', NAVY) + drop(640, 450, .7) + chispas([(950, 430), (250, 470)]),
  'tarjeta-de-cambio-de-aceite-virtual': lambda: tarjeta(520, 330, 1.3) + celular(940, 340, 1.0),
+ 'importancia-del-cambio-de-aceite': lambda: motor(470, 360, 1.15) + drop(800, 320, 1.1) + chispas([(950, 170), (300, 170), (1000, 450)]) + '<path d="M660 330h50" stroke="#fff" stroke-width="12" stroke-linecap="round"/>',
+ 'aceite-para-carro-de-alto-kilometraje': lambda: gauge(430, 330, 1.15, 160) + car(830, 400, .9, BLUE) + bottle(1030, 220, .55, RED),
+ 'que-aceite-usar-segun-el-kilometraje': lambda: gauge(360, 330, 1.0, 100) + bottle(640, 360, 1.0, '#D9A21B') + bottle(820, 360, 1.0, BLUE) + bottle(1000, 360, 1.0, RED),
+ 'cuanto-cuesta-un-cambio-de-aceite-en-bogota': lambda: bottle(450, 360, 1.3, RED) + '<circle cx="780" cy="320" r="130" fill="#F2B705"/><circle cx="780" cy="320" r="100" fill="none" stroke="#fff" stroke-width="10"/><text x="780" y="358" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="110" fill="#fff">$</text>' + chispas([(960, 180), (620, 160)]),
+ 'cambio-de-aceite-en-el-sur-de-bogota': lambda: montanas(.22) + pin(560, 260, 1.15) + car(850, 430, .7, RED),
+ 'aceite-para-carro-nuevo-y-garantia': lambda: car(520, 380, 1.25, '#2F6FD0') + '<path d="M900 170l90 30v70c0 70-40 110-90 130-50-20-90-60-90-130v-70z" fill="#2E9E5B"/><path d="M860 280l30 30 50-60" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/>' + chispas([(300, 170), (720, 150)]),
+ 'aceite-para-motor-turbo': lambda: turbo(520, 330, 1.25) + drop(900, 360, .9) + chispas([(1000, 170), (300, 470)]),
+ 'aceite-para-carros-hibridos': lambda: car(540, 400, 1.2, '#2E9E5B') + rayo(900, 220, 1.0) + drop(1030, 380, .55),
+ 'aceite-para-carros-a-gas-gnv': lambda: cilindro_gas(420, 330, 1.25) + taxi(820, 420, .85),
+ 'aceite-para-carros-viejos-y-carburados': lambda: car(560, 390, 1.3, '#C58A12') + bottle(960, 360, .9, RED) + chispas([(300, 160), (760, 150)]),
+ 'aceite-para-moto-de-alto-cilindraje': lambda: moto(520, 380, 1.5, NAVY) + bottle(960, 360, 1.0, RED) + '<path d="M180 340h120M200 380h90M220 420h60" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".6"/>',
+ 'aceite-para-scooter-y-motos-automaticas': lambda: moto(500, 390, 1.35, '#2E9E5B') + bottle(860, 360, .9, BLUE) + bottle(1010, 400, .6, GOLD),
+ 'aceite-para-motos-de-trabajo-y-domicilios': lambda: moto(520, 390, 1.35, RED) + '<rect x="380" y="170" width="130" height="110" rx="14" fill="#F2B705"/><rect x="380" y="170" width="130" height="24" rx="10" fill="#C58A12"/>' + gauge(950, 330, .7, 120),
+ 'mantenimiento-de-flotas-y-vehiculos-de-carga': lambda: truck(420, 400, .9) + truck(820, 330, .7, RED) + portapapeles(1060, 330, .6),
+ 'aceite-15w40-para-que-sirve': lambda: gallon(440, 370, 1.25, BLUE) + etiqueta(820, 300, '15W40') + truck(860, 490, .45),
+ 'normas-api-acea-jaso-que-significan': lambda: bottle(420, 370, 1.3, BLUE) + etiqueta(780, 200, 'API') + etiqueta(780, 320, 'ACEA', RED) + etiqueta(780, 440, 'JASO', '#2E9E5B'),
+ 'por-que-mi-motor-consume-aceite': lambda: motor(520, 360, 1.2) + '<path d="M820 250c40-30 90-10 100 30M840 330c40-20 80 0 90 30" stroke="#9FB6E8" stroke-width="22" fill="none" stroke-linecap="round" opacity=".8"/>' + burbuja(980, 170, .6, '?'),
+ 'fuga-de-aceite-del-motor-que-hacer': lambda: car(560, 330, 1.15, BLUE) + mancha(560, 510, .9) + gotas([(470, 455, .3), (640, 470, .25)], INK) + lupa(950, 420, .8),
+ 'cambio-de-aceite-con-maquina-de-succion': lambda: tambor(420, 360, 1.0, RED) + '<path d="M520 260c120-120 260-60 300 40" stroke="#0B1B3A" stroke-width="22" fill="none" stroke-linecap="round"/>' + motor(860, 400, .8) + drop(650, 200, .5),
+ 'manejar-en-bogota-y-el-aceite-del-motor': lambda: montanas(.25) + car(380, 420, .75, RED) + taxi(720, 420, .75) + car(1050, 420, .75, '#2F6FD0') + termometro(560, 200, .6, .3),
+ 'revision-antes-de-un-viaje-largo': lambda: montanas(.22) + carretera() + portapapeles(380, 320, 1.0) + car(880, 420, .8, RED),
+ 'que-incluye-un-cambio-de-aceite-completo': lambda: bottle(380, 360, 1.05, RED) + '<text x="520" y="385" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="80" fill="#fff">+</text>' + filtro_aceite(650, 360, .95, BLUE) + '<text x="790" y="385" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="80" fill="#fff">+</text>' + filtro_aire(970, 360, .7),
+ 'errores-comunes-al-cambiar-el-aceite': lambda: bottle(480, 370, 1.3, RED) + '<circle cx="820" cy="320" r="130" fill="#fff"/><path d="M760 260l120 120M880 260L760 380" stroke="#E2231A" stroke-width="30" stroke-linecap="round"/>',
+ 'aceite-5w30-para-que-carros-sirve': lambda: bottle(420, 360, 1.3, BLUE) + etiqueta(780, 290, '5W30') + car(860, 480, .5, RED),
+ 'aceite-20w50-cuando-usarlo': lambda: bottle(420, 360, 1.3, '#D9A21B') + etiqueta(780, 290, '20W50', RED) + moto(860, 480, .5),
+ 'aceite-10w30-o-10w40-diferencias': lambda: etiqueta(430, 230, '10W30') + etiqueta(770, 230, '10W40', RED) + drop(430, 440, .9, '#E9C46A') + drop(770, 440, 1.0, AMBER),
+ 'marcas-de-aceite-de-motor-en-colombia': lambda: ''.join(bottle(260 + i*130, 380 - (i % 2)*40, .8, c) for i, c in enumerate([RED, BLUE, '#D9A21B', '#2E9E5B', NAVY, '#8796B0', RED])),
+ 'color-del-aceite-que-significa': lambda: drop(360, 330, .9, '#E9C46A') + drop(560, 330, .9, AMBER) + drop(760, 330, .9, '#4A2E12') + drop(960, 330, .9, '#D8CBB5'),
+ 'lavado-de-motor-flushing-sirve': lambda: motor(520, 370, 1.15) + ''.join(f'<circle cx="{c[0]}" cy="{c[1]}" r="{c[2]}" fill="#fff" opacity=".55"/>' for c in [(820,220,30),(880,300,18),(780,160,14),(900,180,22),(840,380,12)]) + bottle(1020, 380, .6, BLUE),
+ 'mantenimiento-preventivo-por-kilometraje': lambda: portapapeles(440, 330, 1.2) + gauge(820, 330, .9, 60),
 }
 
 FONDOS = [(NAVY, BLUE), ('#0B2E73', '#1E7BD6'), ('#0A2A66', '#2F6FD0'), ('#08245A', '#1565C0')]
@@ -218,7 +280,8 @@ def svg(slug, i):
             f'{ESCENAS[slug]()}</svg>')
 
 def slugs_blog():
-    t = open(os.path.join(RAIZ, 'tools', 'blog.pl'), encoding='utf-8').read()
+    import glob
+    t = ''.join(open(f, encoding='utf-8').read() for f in sorted(glob.glob(os.path.join(RAIZ, 'tools', 'blog*.pl')), key=lambda f: int((re.findall(r'(\d+)', os.path.basename(f)) or ['1'])[0])))
     arts = []
     for m in re.finditer(r"slug => '([^']+)'.*?\n\s*title => '((?:[^'\\]|\\.)*)'", t, re.S):
         arts.append((m.group(1), m.group(2).replace("\\'", "'")))

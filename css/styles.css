@@ -630,3 +630,5 @@ a.cartbtn{text-decoration:none;display:inline-block}
 .pp-body .pp-more,.pp-body .pp-rel,.pp-body .pp-lista{max-width:1120px}
 @media(max-width:860px){.pp-body section.wrap.pp{grid-template-columns:1fr;gap:22px;padding:22px 18px;margin:12px 16px 26px;border-radius:24px}.pp-body .pp-img{max-width:380px;width:100%;margin:0 auto;padding:18px}.pp-body .pp-info{text-align:left}}
 @media(max-width:560px){.pp-body .pp-info .price{font-size:2rem}}
+.pp-guias{background:var(--sky);border-radius:12px;padding:10px 14px;font-size:.95rem}.pp-guias a{color:var(--blue);font-weight:700}
+.bl-hero img{max-height:460px;object-fit:cover}

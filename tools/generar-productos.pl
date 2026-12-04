@@ -32,6 +32,20 @@ my %CATF = (ac=>'aceites-carro', am=>'aceites-moto', vh=>'valvulinas-hidraulicos
 my %CATN = (ac=>'Aceites para carro', am=>'Aceites para moto', vh=>'Valvulinas e hidráulicos', fa=>'Filtros de aire', fi=>'Filtros de aceite',
   fc=>'Filtros de combustible', fw=>'Filtros de agua', gr=>'Grasas', amb=>'Ambientadores', sil=>'Siliconas y brillo', bel=>'Belleza del vehículo',
   adi=>'Aditivos', ref=>'Refrigerantes', fre=>'Frenos', bat=>'Baterías', plu=>'Plumillas', bom=>'Bombillos y eléctricos', tor=>'Tornillería y seguridad');
+# Guías del blog que se enlazan desde cada página de producto, por categoría (tools/blog*.pl; si se cambia un slug, cambiarlo aquí)
+my %GUIAS = (
+  ac  => [['cada-cuanto-cambiar-el-aceite', '¿Cada cuánto cambiar el aceite?'], ['que-aceite-usar-segun-el-kilometraje', 'Qué aceite usar según el kilometraje'], ['que-significa-la-viscosidad-del-aceite', 'Qué significa 20W50, 10W30 o 5W30']],
+  am  => [['aceite-para-moto-4t-y-2t', 'Aceite para moto 4T y 2T'], ['aceite-para-motos-de-trabajo-y-domicilios', 'Aceite para motos de trabajo'], ['aceite-para-scooter-y-motos-automaticas', 'Aceite para scooter']],
+  vh  => [['cada-cuanto-cambiar-la-valvulina', 'Cada cuánto cambiar la valvulina'], ['liquido-hidraulico-de-la-direccion', 'Líquido hidráulico de la dirección']],
+  fa  => [['filtro-de-aire-del-motor', 'Cuándo cambiar el filtro de aire'], ['que-incluye-un-cambio-de-aceite-completo', 'Qué incluye el cambio completo']],
+  fi  => [['filtro-de-aceite-cuando-cambiarlo', 'Filtro de aceite: cuándo cambiarlo'], ['errores-comunes-al-cambiar-el-aceite', 'Errores comunes al cambiar el aceite']],
+  fc  => [['filtro-de-combustible-y-trampa-de-agua', 'Filtro de combustible y trampa de agua']],
+  fw  => [['filtro-de-combustible-y-trampa-de-agua', 'Filtro de combustible y trampa de agua']],
+  ref => [['refrigerante-del-carro-en-bogota', 'Refrigerante del carro en Bogotá']],
+  fre => [['cambio-de-liquido-de-frenos', 'Cada cuánto cambiar el líquido de frenos']],
+  adi => [['lavado-de-motor-flushing-sirve', 'Lavado interno del motor: ¿sirve?'], ['mitos-del-cambio-de-aceite', 'Mitos del cambio de aceite']],
+  gr  => [['mantenimiento-preventivo-por-kilometraje', 'Mantenimiento preventivo por kilometraje']],
+);
 my %LIQ = map { $_ => 1 } qw(ac am vh ref adi fre bel);   # solo en estas tiene sentido «presentación» y «litros»
 
 # ---------- Inventario (con las mismas correcciones que hace js/vehiculos.js al cargar) ----------
@@ -412,6 +426,7 @@ for my $it (@PR) {
 
   my $faqH = join '', map { '<details><summary>' . esc($_->[0]) . '</summary><p>' . esc($_->[1]) . '</p></details>' } @{ $T->{faq} };
   my $parH = join '', map { '<p>' . esc($_) . '</p>' } @{ $T->{parrafos} };
+  if (my $gs = $GUIAS{$c}) { $parH .= '<p class="pp-guias"><b>Guías del blog:</b> ' . join(' · ', map { '<a href="/blog/' . $_->[0] . '/">' . esc($_->[1]) . '</a>' } @$gs) . '</p>' }   # enlaces internos a artículos (SEO)
   my $cotiza = ($c eq 'ac' || $c eq 'am') ? '<a class="btn blue" href="/cotizar/">Cotizar mi cambio</a>'
     : ($c eq 'vh' || $c eq 'ref' || ($c eq 'fre' && $s =~ /quido/i)) ? '<a class="btn blue" href="/liquidos/">Cotizar el cambio</a>'
     : ($c eq 'fre') ? '<a class="btn blue" href="/contacto/">Pedir cita</a>' : '';
@@ -672,8 +687,9 @@ push @SV, { path => '/consejos/', nombre => 'Consejos', title => 'Consejos para 
   body => '<p class="sv-indice">' . join(' · ', map { '<a href="#' . slug($_) . '">' . esc($_) . '</a>' } grep { $porg{$_} } @GORD) . "</p>$cbody", faq => \@faqc };
 
 # ---- BLOG (3-dic-2026): artículos en tools/blog.pl, imágenes en img/blog/ (tools/blog-imagenes.py) ----
-my $BLOGREF = do "$FindBin::Bin/blog.pl"; die "no pude leer tools/blog.pl: " . ($@ || $!) unless ref $BLOGREF eq 'ARRAY';
-my @BL = @$BLOGREF;
+my @BL;   # tools/blog.pl, blog2.pl, blog3.pl… (en ese orden; el primero es el destacado del índice)
+for my $bf (sort { ($a =~ /(\d+)/ ? $1 : 1) <=> ($b =~ /(\d+)/ ? $1 : 1) } glob("$FindBin::Bin/blog*.pl")) {
+  my $r = do $bf; die "no pude leer $bf: " . ($@ || $!) unless ref $r eq 'ARRAY'; push @BL, @$r }
 my %MON = (%PS, fi_min => $fi_min, fa_min => $fa_min, moto_min => $moto_min, pmin => $pmin);
 my %BLS; for my $a (@BL) { die "artículo repetido $a->{slug}" if $BLS{$a->{slug}}++; die "falta la imagen img/blog/$a->{slug}.svg (correr tools/blog-imagenes.py)" unless -f "$ROOT/img/blog/$a->{slug}.svg" }
 my %MESES = (1=>'enero',2=>'febrero',3=>'marzo',4=>'abril',5=>'mayo',6=>'junio',7=>'julio',8=>'agosto',9=>'septiembre',10=>'octubre',11=>'noviembre',12=>'diciembre');

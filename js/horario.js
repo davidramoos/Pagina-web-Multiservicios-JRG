@@ -1,10 +1,10 @@
 /* ===== Horario de atención (hora de Bogotá) y aviso "Abierto ahora / Cerrado" =====
-   Lunes a sábado: 8:00 AM a 5:30 PM, jornada continua (miércoles desde 7:00 AM).  Domingos y festivos: 9:00 AM a 12:30 PM.
+   Lunes a sábado: 8:00 AM a 5:30 PM, jornada continua (miércoles de 8:00 AM a 6:00 PM).  Domingos y festivos: 9:00 AM a 12:30 PM.
    Es el mismo horario del Perfil de Empresa de Google (4-dic-2026); si cambia, cambiarlo también en apps_script_km.gs (HORARIO_*).
    Los festivos de Colombia se calculan solos (ley Emiliani + Semana Santa), no hay que actualizar nada cada año. */
 (function(){
 // Horario del taller en minutos desde medianoche: entre semana 8:00-17:30 (miércoles 7:00-17:30), domingos y festivos 9:00-12:30
-const HORARIO={semana:[8*60,17*60+30],miercoles:[7*60,17*60+30],festivo:[9*60,12*60+30]};
+const HORARIO={semana:[8*60,17*60+30],miercoles:[8*60,18*60],festivo:[9*60,12*60+30]};
 const pad=n=>String(n).padStart(2,'0');
 // Calcula el domingo de Pascua (algoritmo clásico); de ahí salen Semana Santa y los festivos movibles
 function pascua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mes-1,dia))}

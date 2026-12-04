@@ -122,7 +122,7 @@ sub seo_block {
 my %PS;
 { open(my $pf, '<:encoding(UTF-8)', "$ROOT/js/precios-servicios.js") or die $!; local $/; my $t = <$pf>; close $pf; while ($t =~ /'?([a-z_-]+)'?\s*:\s*(\d+)/g) { $PS{$1} = $2 } }
 sub pesos { my $n = shift; 1 while $n =~ s/^(\d+)(\d{3})/$1.$2/; "\$$n" }
-my $HORARIO = 'lunes a sábado de 8:00 a.m. a 5:30 p.m. (miércoles desde las 7:00 a.m.) y domingos y festivos de 9:00 a.m. a 12:30 p.m.';
+my $HORARIO = 'lunes a sábado de 8:00 a.m. a 5:30 p.m. (miércoles de 8:00 a.m. a 6:00 p.m.) y domingos y festivos de 9:00 a.m. a 12:30 p.m.';
 
 # ---------- 4) Páginas principales ----------
 my @main = (
@@ -169,7 +169,7 @@ my @main = (
    meta=>'Escríbenos por WhatsApp, llama o agenda tu cita de cambio de aceite, filtros o frenos en Multiservicios JRG: Carrera 5L 49D-08 Sur, Hacienda Los Molinos, Bogotá.', faqidx=>1,
    h2=>'Agenda tu cita o escríbenos',
    p1=>'Si prefieres una respuesta inmediata, escríbenos por WhatsApp. Si quieres asegurar un horario, agenda tu cita aquí mismo: elige el servicio, el día y la hora, y te confirmamos.',
-   p2=>'Estamos en la Carrera 5L 49D-08 Sur, barrio Hacienda Los Molinos, en el sur de Bogotá, de lunes a sábado de 8:00 a.m. a 5:30 p.m. (miércoles desde las 7:00 a.m.) y domingos y festivos de 9:00 a.m. a 12:30 p.m.' },
+   p2=>'Estamos en la Carrera 5L 49D-08 Sur, barrio Hacienda Los Molinos, en el sur de Bogotá, de lunes a sábado de 8:00 a.m. a 5:30 p.m. (miércoles de 8:00 a.m. a 6:00 p.m.) y domingos y festivos de 9:00 a.m. a 12:30 p.m.' },
 
  { folder=>'registro', view=>'registro', anchor=>$anchor_registro,
    title=>'Tarjeta de cambio de aceite: historial con tu placa | Multiservicios JRG',

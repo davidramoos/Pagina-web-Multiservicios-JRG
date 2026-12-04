@@ -34,17 +34,16 @@ my %CATN = (ac=>'Aceites para carro', am=>'Aceites para moto', vh=>'Valvulinas e
   adi=>'Aditivos', ref=>'Refrigerantes', fre=>'Frenos', bat=>'Baterías', plu=>'Plumillas', bom=>'Bombillos y eléctricos', tor=>'Tornillería y seguridad');
 # Guías del blog que se enlazan desde cada página de producto, por categoría (tools/blog*.pl; si se cambia un slug, cambiarlo aquí)
 my %GUIAS = (
-  ac  => [['cada-cuanto-cambiar-el-aceite', '¿Cada cuánto cambiar el aceite?'], ['que-aceite-usar-segun-el-kilometraje', 'Qué aceite usar según el kilometraje'], ['que-significa-la-viscosidad-del-aceite', 'Qué significa 20W50, 10W30 o 5W30']],
-  am  => [['aceite-para-moto-4t-y-2t', 'Aceite para moto 4T y 2T'], ['aceite-para-motos-de-trabajo-y-domicilios', 'Aceite para motos de trabajo'], ['aceite-para-scooter-y-motos-automaticas', 'Aceite para scooter']],
+  ac  => [['cada-cuanto-cambiar-el-aceite', '¿Cada cuánto cambiar el aceite?'], ['que-significa-la-viscosidad-del-aceite', 'Qué significa 20W50, 10W30 o 5W30']],
+  am  => [['aceite-para-moto-4t-y-2t', 'Aceite para moto 4T y 2T']],
   vh  => [['cada-cuanto-cambiar-la-valvulina', 'Cada cuánto cambiar la valvulina'], ['liquido-hidraulico-de-la-direccion', 'Líquido hidráulico de la dirección']],
-  fa  => [['filtro-de-aire-del-motor', 'Cuándo cambiar el filtro de aire'], ['que-incluye-un-cambio-de-aceite-completo', 'Qué incluye el cambio completo']],
-  fi  => [['filtro-de-aceite-cuando-cambiarlo', 'Filtro de aceite: cuándo cambiarlo'], ['errores-comunes-al-cambiar-el-aceite', 'Errores comunes al cambiar el aceite']],
+  fa  => [['filtro-de-aire-del-motor', 'Cuándo cambiar el filtro de aire']],
+  fi  => [['filtro-de-aceite-cuando-cambiarlo', 'Filtro de aceite: cuándo cambiarlo']],
   fc  => [['filtro-de-combustible-y-trampa-de-agua', 'Filtro de combustible y trampa de agua']],
   fw  => [['filtro-de-combustible-y-trampa-de-agua', 'Filtro de combustible y trampa de agua']],
   ref => [['refrigerante-del-carro-en-bogota', 'Refrigerante del carro en Bogotá']],
   fre => [['cambio-de-liquido-de-frenos', 'Cada cuánto cambiar el líquido de frenos']],
-  adi => [['lavado-de-motor-flushing-sirve', 'Lavado interno del motor: ¿sirve?'], ['mitos-del-cambio-de-aceite', 'Mitos del cambio de aceite']],
-  gr  => [['mantenimiento-preventivo-por-kilometraje', 'Mantenimiento preventivo por kilometraje']],
+  adi => [['mitos-del-cambio-de-aceite', 'Mitos del cambio de aceite']],
 );
 my %LIQ = map { $_ => 1 } qw(ac am vh ref adi fre bel);   # solo en estas tiene sentido «presentación» y «litros»
 
@@ -691,7 +690,10 @@ my @BL;   # tools/blog.pl, blog2.pl, blog3.pl… (en ese orden; el primero es el
 for my $bf (sort { ($a =~ /(\d+)/ ? $1 : 1) <=> ($b =~ /(\d+)/ ? $1 : 1) } glob("$FindBin::Bin/blog*.pl")) {
   my $r = do $bf; die "no pude leer $bf: " . ($@ || $!) unless ref $r eq 'ARRAY'; push @BL, @$r }
 my %MON = (%PS, fi_min => $fi_min, fa_min => $fa_min, moto_min => $moto_min, pmin => $pmin);
-my %BLS; for my $a (@BL) { die "artículo repetido $a->{slug}" if $BLS{$a->{slug}}++; die "falta la imagen img/blog/$a->{slug}.svg (correr tools/blog-imagenes.py)" unless -f "$ROOT/img/blog/$a->{slug}.svg" }
+my %BLS; for my $a (@BL) { die "artículo repetido $a->{slug}" if $BLS{$a->{slug}}++; # imagen: foto de Bolt (img/blog/<slug>.webp 1200x896 + <slug>-600.webp para tarjetas) o, si no hay, la ilustración SVG de tools/blog-imagenes.py
+  if (-f "$ROOT/img/blog/$a->{slug}.webp") { @$a{qw(hero card w h ch)} = ("/img/blog/$a->{slug}.webp", "/img/blog/$a->{slug}-600.webp", 1200, 896, 448) }
+  elsif (-f "$ROOT/img/blog/$a->{slug}.svg") { @$a{qw(hero card w h ch)} = ("/img/blog/$a->{slug}.svg", "/img/blog/$a->{slug}.svg", 1200, 630, 630) }
+  else { die "falta la imagen de img/blog/$a->{slug} (.webp o .svg)" } }
 my %MESES = (1=>'enero',2=>'febrero',3=>'marzo',4=>'abril',5=>'mayo',6=>'junio',7=>'julio',8=>'agosto',9=>'septiembre',10=>'octubre',11=>'noviembre',12=>'diciembre');
 my $fecha_txt = sub { my ($y, $m, $d) = split /-/, shift; ($d + 0) . " de $MESES{$m + 0} de $y" };
 my $bl_money = sub { my $h = shift; $h =~ s/\{\{money:([\w-]+)\}\}/exists $MON{$1} ? money($MON{$1}) : die "precio desconocido en el blog: $1\n"/ge; $h };
@@ -706,7 +708,7 @@ for my $a (@BL) {
   (my $txt = $h) =~ s/<[^>]+>/ /g; my $n = () = $txt =~ /\S+/g; $a->{min} = $n / 200 < 3 ? 3 : int($n / 200 + 0.5); $a->{palabras} = $n;
   $a->{url} = "/blog/$a->{slug}/";
 }
-my $bl_card = sub { my ($a, $cls) = @_; '<a class="bl-card2' . ($cls ? " $cls" : '') . '" href="' . $a->{url} . '" data-cat="' . slug($a->{cat}) . '"><img src="/img/blog/' . $a->{slug} . '.svg" width="1200" height="630" loading="lazy" alt=""><span class="bl-c">' . esc($a->{cat}) . '</span><h3>' . esc($a->{h1}) . '</h3><p>' . esc($a->{lead}) . '</p><b>Leer · ' . $a->{min} . ' min ›</b></a>' };
+my $bl_card = sub { my ($a, $cls) = @_; '<a class="bl-card2' . ($cls ? " $cls" : '') . '" href="' . $a->{url} . '" data-cat="' . slug($a->{cat}) . '"><img src="' . $a->{card} . '" width="' . ($a->{ch} == 448 ? 600 : 1200) . '" height="' . $a->{ch} . '" loading="lazy" alt=""><span class="bl-c">' . esc($a->{cat}) . '</span><h3>' . esc($a->{h1}) . '</h3><p>' . esc($a->{lead}) . '</p><b>Leer · ' . $a->{min} . ' min ›</b></a>' };
 
 # ---- generar ----
 my @SVURL;
@@ -762,7 +764,7 @@ my $bl_page = sub { my (%o) = @_;
   my $html = qq{<!DOCTYPE html>
 <html lang="es-CO"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>} . esc($o{title}) . qq{</title><meta name="description" content="} . esc($o{meta}) . qq{"><link rel="canonical" href="$url"><meta name="theme-color" content="#0A2A66">$FAVICON
-<meta name="robots" content="index,follow,max-image-preview:large">} . ($o{kw} ? '<meta name="keywords" content="' . esc($o{kw}) . '">' : '') . qq{<meta property="og:type" content="$o{ogtype}"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Multiservicios JRG"><meta property="og:title" content="} . esc($o{title}) . qq{"><meta property="og:description" content="} . esc($o{meta}) . qq{"><meta property="og:url" content="$url"><meta property="og:image" content="$o{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">$o{extra}
+<meta name="robots" content="index,follow,max-image-preview:large">} . ($o{kw} ? '<meta name="keywords" content="' . esc($o{kw}) . '">' : '') . qq{<meta property="og:type" content="$o{ogtype}"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Multiservicios JRG"><meta property="og:title" content="} . esc($o{title}) . qq{"><meta property="og:description" content="} . esc($o{meta}) . qq{"><meta property="og:url" content="$url"><meta property="og:image" content="$o{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="$o{imgh}"><meta name="twitter:card" content="summary_large_image">$o{extra}
 <link rel="alternate" type="application/rss+xml" title="Blog de Multiservicios JRG" href="/blog/rss.xml">
 <script type="application/ld+json">$ld</script>
 <link rel="stylesheet" href="/css/styles.css?v=$CSSV"></head><body class="pp-body bl-page"><a class="skip" href="#main">Saltar al contenido</a>
@@ -796,7 +798,7 @@ for my $i (0 .. $#BL) {
   my $main = qq{<article class="wrap bl-art">
 <header class="bl-head"><a class="bl-cat" href="/blog/#} . slug($a->{cat}) . '">' . esc($a->{cat}) . '</a><h1>' . esc($a->{h1}) . '</h1><p class="lead">' . esc($a->{lead}) . qq{</p>
 <div class="bl-meta"><img src="/img/bolt.webp" width="44" height="48" alt=""><span>Por el equipo de <b>Multiservicios JRG</b> (y Bolt)<br><time datetime="$a->{fecha}">} . $fecha_txt->($a->{fecha}) . "</time> · $a->{min} min de lectura</span></div></header>
-<figure class=\"bl-hero\"><img src=\"/img/blog/$a->{slug}.svg\" width=\"1200\" height=\"630\" alt=\"Ilustración: " . esc($a->{h1}) . qq{" fetchpriority="high"></figure>
+<figure class=\"bl-hero\"><img src=\"$a->{hero}\" width=\"$a->{w}\" height=\"$a->{h}\" alt=\"Bolt, la mascota de Multiservicios JRG: " . esc($a->{h1}) . qq{" fetchpriority="high"></figure>
 <div class="bl-layout"><div class="bl-body">
 $toc
 $a->{html}
@@ -808,11 +810,11 @@ $faqH
 </article>
 <section class="wrap bl-banda"><div><h2>Haz tu cambio de aceite en el sur de Bogotá</h2>$DONDE</div>} . $CTA->($a->{wa} || 'Hola Multiservicios JRG, quiero cotizar un cambio de aceite.') . qq{</section>
 <section class="wrap bl-rel"><h2>Sigue leyendo</h2><div class="bl-cards">} . join('', map { $bl_card->($_) } @rel) . qq{</div><p><a class="btn blue" href="/blog/">Ver todos los artículos</a></p></section>};
-  my @graph = ({ '@type' => 'BlogPosting', '@id' => "$DOMAIN$a->{url}#articulo", headline => $a->{h1}, name => $a->{title}, description => $a->{meta}, image => [$img, "$DOMAIN/img/blog/$a->{slug}.svg"],
+  my @graph = ({ '@type' => 'BlogPosting', '@id' => "$DOMAIN$a->{url}#articulo", headline => $a->{h1}, name => $a->{title}, description => $a->{meta}, image => [$img, "$DOMAIN$a->{hero}"],
     datePublished => $a->{fecha}, dateModified => $HOY, inLanguage => 'es-CO', articleSection => $a->{cat}, keywords => $a->{kw}, wordCount => $a->{palabras},
     author => $ORG, publisher => $ORG, mainEntityOfPage => "$DOMAIN$a->{url}", isPartOf => { '@type' => 'Blog', '@id' => "$DOMAIN/blog/#blog" }, about => { '@type' => 'Thing', name => 'Mantenimiento automotriz' } });
   push @graph, { '@type' => 'FAQPage', mainEntity => [ map { { '@type' => 'Question', name => $_->[0], acceptedAnswer => { '@type' => 'Answer', text => $_->[1] } } } @{ $a->{faq} } ] } if @{ $a->{faq} };
-  $bl_page->(path => $a->{url}, title => "$a->{title} | Multiservicios JRG", meta => $a->{meta}, kw => $a->{kw}, ogtype => 'article', img => $img,
+  $bl_page->(path => $a->{url}, title => "$a->{title} | Multiservicios JRG", meta => $a->{meta}, kw => $a->{kw}, ogtype => 'article', img => $img, imgh => $a->{h},
     extra => qq{<meta property="article:published_time" content="$a->{fecha}"><meta property="article:section" content="} . esc($a->{cat}) . '">',
     migas => [{ n => 'Inicio', u => '/' }, { n => 'Blog', u => '/blog/' }, { n => $a->{h1}, u => $a->{url} }], graph => \@graph, main => $main);
   push @BLURL, $a->{url};
@@ -829,7 +831,7 @@ $faqH
     blogPost => [ map { { '@type' => 'BlogPosting', headline => $_->{h1}, url => "$DOMAIN$_->{url}", datePublished => $_->{fecha}, image => "$DOMAIN/img/blog/$_->{slug}.jpg" } } @BL ] });
   $bl_page->(path => '/blog/', title => 'Blog de cambio de aceite y mantenimiento automotriz en Bogotá | Multiservicios JRG',
     meta => 'Cada cuánto cambiar el aceite, mineral o sintético, filtros, valvulina, frenos y refrigerante: ' . scalar(@BL) . ' guías del taller para carros, motos, taxis y camiones en Bogotá.',
-    kw => 'blog cambio de aceite, mantenimiento automotriz, consejos aceite carro, aceite moto, taller Bogotá', ogtype => 'website', img => "$DOMAIN/img/tienda/og-multiservicios-jrg.jpg", extra => '',
+    kw => 'blog cambio de aceite, mantenimiento automotriz, consejos aceite carro, aceite moto, taller Bogotá', ogtype => 'website', img => "$DOMAIN/img/tienda/og-multiservicios-jrg.jpg", imgh => 630, extra => '',
     migas => [{ n => 'Inicio', u => '/' }, { n => 'Blog', u => '/blog/' }], graph => \@graph, main => $main);
   unshift @BLURL, '/blog/';
   # RSS

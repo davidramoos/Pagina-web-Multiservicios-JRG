@@ -289,6 +289,7 @@ def slugs_blog():
 
 if __name__ == '__main__':
     arts = slugs_blog()
+    arts = [(s, ti) for s, ti in arts if not os.path.exists(os.path.join(OUT, s + '.webp'))]   # los que tienen foto de Bolt (.webp) no se dibujan
     falta = [s for s, _ in arts if s not in ESCENAS]
     if falta: sys.exit('Falta la escena de: ' + ', '.join(falta))
     for i, (s, _) in enumerate(arts):

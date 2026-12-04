@@ -1,3 +1,5 @@
+> 4-dic-2026: el dueño pidió dejar solo los 20 artículos originales; las filas que apuntan a artículos que ya no existen quedan como ideas para escribir más adelante.
+
 # Palabras clave (keywords) de cambio de aceite — análisis 3-dic-2026
 
 Fuente: búsquedas web de lo que publican los competidores en Bogotá (C3 Care Car Center tiene un artículo por casi cada consulta: «precio cambio de aceite Bogotá», «aceite alto kilometraje», «cambio de aceite Tunal», «cambio de aceite semisintético»…) y medios (El Tiempo, Portafolio, Pulzo, Blu Radio: «cada cuánto cambiar el aceite de la moto»). No hay acceso a Google Search Console; cuando la página tenga datos reales, revisarlos ahí y ajustar esta lista.

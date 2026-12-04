@@ -34,7 +34,7 @@ my %CATN = (ac=>'Aceites para carro', am=>'Aceites para moto', vh=>'Valvulinas e
   adi=>'Aditivos', ref=>'Refrigerantes', fre=>'Frenos', bat=>'Baterías', plu=>'Plumillas', bom=>'Bombillos y eléctricos', tor=>'Tornillería y seguridad');
 # Guías del blog que se enlazan desde cada página de producto, por categoría (tools/blog*.pl; si se cambia un slug, cambiarlo aquí)
 my %GUIAS = (
-  ac  => [['cada-cuanto-cambiar-el-aceite', '¿Cada cuánto cambiar el aceite?'], ['que-significa-la-viscosidad-del-aceite', 'Qué significa 20W50, 10W30 o 5W30']],
+  ac  => [['cada-cuanto-cambiar-el-aceite', '¿Cada cuánto cambiar el aceite?'], ['que-significa-la-viscosidad-del-aceite', 'Qué significa 20W50, 10W30 o 5W30'], ['aceite-mineral-semisintetico-o-sintetico', 'Mineral, semisintético o sintético']],
   am  => [['aceite-para-moto-4t-y-2t', 'Aceite para moto 4T y 2T']],
   vh  => [['cada-cuanto-cambiar-la-valvulina', 'Cada cuánto cambiar la valvulina'], ['liquido-hidraulico-de-la-direccion', 'Líquido hidráulico de la dirección']],
   fa  => [['filtro-de-aire-del-motor', 'Cuándo cambiar el filtro de aire']],
@@ -45,6 +45,13 @@ my %GUIAS = (
   fre => [['cambio-de-liquido-de-frenos', 'Cada cuánto cambiar el líquido de frenos']],
   adi => [['mitos-del-cambio-de-aceite', 'Mitos del cambio de aceite']],
 );
+# Para qué sirve cada viscosidad (mismo criterio que el artículo del blog «qué significa la viscosidad»)
+my @VISC = ([qr/^(0W|5W)-?\d/, 'Es una viscosidad delgada en frío, propia de motores modernos (muchos con inyección, distribución variable o turbo); suele ser sintética o semisintética.'],
+            [qr/^10W-?(30|40)/, 'Es una viscosidad muy común en carros de uso diario; protege bien en el arranque de las mañanas frías de Bogotá.'],
+            [qr/^15W-?40/, 'Es la viscosidad clásica de los motores diésel de camionetas y camiones, y también la usan motores a gasolina con kilometraje: fíjate que la norma del envase sea la de tu motor (diésel o gasolina).'],
+            [qr/^(20W|25W)-?\d/, 'Es una viscosidad gruesa, para motores con kilometraje, carburados o con más holgura; un motor moderno que pide 5W30 o 10W30 no debe usarla.'],
+            [qr/^SAE\s*(40|50)/, 'Es un aceite monogrado, usado en motores diésel de trabajo pesado y en motores antiguos.']);
+sub uso_visc { my $x = shift // ''; for (@VISC) { return $_->[1] if $x =~ $_->[0] } '' }
 my %LIQ = map { $_ => 1 } qw(ac am vh ref adi fre bel);   # solo en estas tiene sentido «presentación» y «litros»
 
 # ---------- Inventario (con las mismas correcciones que hace js/vehiculos.js al cargar) ----------
@@ -190,6 +197,7 @@ sub textos {
     push @P, "El $n es un aceite de motor$t" . ($x ? " de viscosidad $x" : '') . " para carro$dm" . ($envase ? ", en $envase" : '') . '. Lo tenemos en Multiservicios JRG, en Bogotá, para llevar o para hacer el cambio en el taller.';
     push @P, ($tipo ? "Con un aceite $TIPO_TXT{$tipo} recomendamos hacer el cambio cada $TIPO_KM{$tipo} km, o antes si tu vehículo trabaja en condiciones exigentes (trancones, carga pesada o vías destapadas). " : '')
       . 'Antes de elegirlo revisa en el manual de tu vehículo la viscosidad y la norma recomendadas; si tienes dudas, te asesoramos según la marca, el modelo y el kilometraje de tu motor.';
+    if (my $u = uso_visc($x)) { push @P, "¿Para qué sirve un aceite $x? $u"; push @faq, ["¿Para qué sirve el aceite $x?", "$u Usa siempre la viscosidad que pide el manual de tu vehículo."] }
     push @P, 'Hacemos el cambio con máquina de succión, sin derrames. Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra es gratis, y llevamos el registro de tu cambio en tu tarjeta virtual.';
     push @P, 'Este aceite se vende a granel: el valor del cambio puede presentar variaciones.' if $granel;
     push @faq, ['¿Cada cuánto se cambia este aceite?', $tipo ? "Con aceite $TIPO_TXT{$tipo}, cada $TIPO_KM{$tipo} km aproximadamente, o según lo indique el manual de tu vehículo. Si tu carro se controla por tiempo y no por kilometraje, te decimos la fecha del próximo cambio." : 'Depende del tipo de aceite y del uso de tu vehículo: te lo indicamos en el taller y queda anotado en tu tarjeta de cambio.'];
@@ -547,18 +555,21 @@ die "consejos incompletos" unless @T >= 20;
 # ---- definición de las páginas ----
 my @SV = (
  { path => '/cambio-de-aceite-bogota/', nombre => 'Cambio de aceite en Bogotá', svc => 'Cambio de aceite',
-   title => 'Cambio de aceite en Bogotá con máquina de succión | Multiservicios JRG',
-   meta  => 'Cambio de aceite en Bogotá (Hacienda Los Molinos): mineral, semisintético y sintético, con succión y mano de obra gratis en el cambio completo. Mira precios y cotiza.',
+   title => 'Cambio de aceite en Bogotá: precios y máquina de succión | Multiservicios JRG',
+   meta  => 'Precio del cambio de aceite en Bogotá (Hacienda Los Molinos): mineral, semisintético o sintético, con filtros y succión. Mano de obra gratis en cambio completo.',
    h1 => 'Cambio de aceite en Bogotá', lead => 'Cambio de aceite para carro, camioneta, camión y moto con máquina de succión, en el barrio Hacienda Los Molinos, sur de Bogotá. Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra es gratis.',
    wa => 'Hola Multiservicios JRG, quiero cotizar un cambio de aceite.',
    body => qq{<h2>¿Cuánto vale un cambio de aceite?</h2>
 <p>El valor depende del aceite que elijas y de cuántos cuartos lleva tu motor (la mayoría de carros usa entre 4 y 5). Con los precios de nuestro inventario, el aceite solo va de <b>} . money($pmin) . '</b> a <b>' . money($pmax) . qq{</b>. Cobramos por cuartos enteros: si tu motor lleva 4 1/4, se cobra como 4.</p>
 $tabla
 <p>Para el cambio completo súmale el filtro de aceite (desde } . money($fi_min) . ') y el filtro de aire (desde ' . money($fa_min) . qq{), y la mano de obra queda gratis. Precios del inventario al $HOYTXT; pueden cambiar. El valor exacto para tu vehículo lo ves en el <a href="/cotizar/">cotizador</a>, con tu marca, modelo y los filtros que le sirven.</p>
+<h2>¿Qué incluye el cambio de aceite y cuánto se demora?</h2>
+<p>El cambio incluye el aceite nuevo en la cantidad que lleva tu motor, la extracción del aceite viejo con máquina de succión, la revisión de niveles y el registro del cambio con tu placa. Los filtros se cobran aparte: si cambias el <b>filtro de aceite y el filtro de aire</b> junto con el aceite (cambio completo), la mano de obra no tiene costo. Solo el aceite toma unos <b>30 minutos</b>; con filtros, unos <b>45 minutos</b>.</p>
 <h2>¿Cómo es el cambio de aceite con nosotros?</h2>
 <ol class="sv-pasos"><li><b>Cotizas en la página</b> o nos escribes: eliges tu vehículo y el aceite, o buscas tu placa si ya nos visitaste.</li><li><b>Revisamos tu vehículo</b>: niveles, filtros y lo que necesite, sin sorpresas.</li><li><b>Sacamos el aceite viejo con máquina de succión</b> por la bayoneta, sin desmontar nada por debajo y sin regueros.</li><li><b>Ponemos el aceite nuevo y guardamos el cambio con tu placa</b>: queda en tu tarjeta de cambio, con el kilometraje del próximo.</li></ol>
 <h2>Tipos de aceite que manejamos</h2>
 <ul><li><b>Mineral</b> (por ejemplo 20W50, 25W50, SAE 50): el más económico; se cambia cada 5.000 km o cada 3 a 4 meses.</li><li><b>Semisintético</b> (10W30, 10W40, 15W40): más protección; cada 7.000 km o cada 7 a 9 meses.</li><li><b>Sintético</b> (0W20, 5W30, 5W40): el que más dura; cada 10.000 km o una vez al año.</li></ul>
+<p>¿Cuál le pongo a mi carro? La viscosidad (5W30, 10W30, 10W40, 20W50…) y la norma las indica el manual o la tapa del aceite del motor; en el <a href="/cotizar/">cotizador</a> eliges tu carro y te mostramos los que le sirven. Lee <a href="/blog/que-significa-la-viscosidad-del-aceite/">qué significa 20W50, 10W30 o 5W30</a>.</p>
 <p>Lo tenemos sellado y también a granel (el cambio a granel puede presentar variaciones en el valor). Manejamos $nmarcas marcas de aceite, entre ellas Mobil, Terpel, Chevron, Havoline, Castrol, Shell, ACDelco y Liqui Moly. Mira todos en <a href="/productos/aceites-carro/">aceites para carro</a> y <a href="/productos/aceites-moto/">aceites para moto</a>.</p>
 <h2>Carros, camionetas, camiones y motos</h2>
 <p>Atendemos todo tipo de vehículo. Premiamos la fidelidad: en carros y taxis, por cada 5 cambios el sexto paga la mitad; en camionetas y camiones, por cada 6 cambios el séptimo paga la mitad. Para motos tenemos <a href="/servicios/cambio-de-aceite-moto/">cambio de aceite de moto</a>.</p>
@@ -567,6 +578,9 @@ $DONDE},
    faq => [
      ['¿Cuánto vale un cambio de aceite en Multiservicios JRG?', 'Depende del aceite y de cuántos cuartos lleva tu motor. Con nuestro inventario, el aceite para 4 cuartos va desde ' . money($pmin) . '. En el cotizador de la página ves el valor exacto para tu vehículo, con los filtros incluidos si los necesitas.'],
      ['¿Cobran la mano de obra?', 'No, cuando haces el cambio completo: aceite, filtro de aceite y filtro de aire.'],
+     ['¿El precio del cambio incluye los filtros?', 'El valor del aceite no incluye filtros. El filtro de aceite empieza en ' . money($fi_min) . ' y el de aire en ' . money($fa_min) . '; si cambias los dos con el aceite, la mano de obra es gratis.'],
+     ['¿Cuánto se demora el cambio de aceite?', 'Unos 30 minutos si es solo el aceite y unos 45 minutos con filtros.'],
+     ['¿Qué aceite le pongo a mi carro?', 'El que pide el manual o la tapa del aceite del motor (viscosidad y norma). En el cotizador eliges tu marca y modelo y te mostramos los aceites que le sirven.'],
      ['¿Qué es el cambio con máquina de succión?', 'Extraemos el aceite viejo por la bayoneta con una bomba, sin desmontar nada por debajo y sin regueros.'],
      ['¿Cada cuánto debo cambiar el aceite?', 'Mineral o a granel cada 5.000 km (o 3 a 4 meses), semisintético cada 7.000 km (o 7 a 9 meses) y sintético cada 10.000 km (o una vez al año). Si tu carro se controla por fecha, te avisamos por tiempo.'],
      ['¿Necesito cita?', "Puedes llegar en nuestro horario ($HORARIO) o agendar tu cita en la página para asegurar el turno."],

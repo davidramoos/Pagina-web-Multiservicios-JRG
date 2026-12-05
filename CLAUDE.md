@@ -248,3 +248,4 @@ Apps Script (Google) con acciones `buscar`, `kmpend`, `baja`, `ping` (GET) y `re
 ## Fotos de referencia devueltas y precios de líquidos (5-dic-2026)
 - El dueño pidió DEJAR las fotos genéricas: se devolvieron 314 claves de `FOTOS` (bloque «Fotos de REFERENCIA» al inicio): 297 filtros de aire con `img/genericas/filtro-aire.webp` y 17 de aceite/combustible con la foto de otro filtro de su misma marca y tipo. Las fotos de su propia referencia (ronda 7) tienen prioridad. Reemplazar por la foto real cuando se tenga.
 - Precios: líquido de frenos ATE (el azul) $140.000 y refrigerante Liqui Moly $320.000 (`js/precios-servicios.js` y respaldo en `js/liquidos.js`).
+- Menú principal y pie: enlace «Registro y kilometraje» (/registro/) después de «Cotizar cambio». Con 8 enlaces, `css/styles.css` aprieta el menú en pantallas de 1100–1280 px.

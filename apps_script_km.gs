@@ -412,10 +412,12 @@ function cicloHasta_(sh, r) {                              // {tit, Is, ult} del
 }
 function colFinal_() {                                    // solo el FINAL de la columna A (la placa nueva va debajo del último vehículo): rápido. A[i] = fila 2 + i, como colA_()
   const sh = hojaCtl_(), last = sh ? sh.getLastRow() : 0; if (last < 2) return colA_();
-  const ini = Math.max(2, last - 400), B = sh.getRange(ini, 1, last - ini + 1, 1).getDisplayValues().map(r => String(r[0]).trim());
+  const ini = Math.max(2, last - 400), Z = sh.getRange(ini, 1, last - ini + 1, COL_WEB).getDisplayValues(), B = Z.map(r => String(r[0]).trim());
   if (!B.some(a => a && !esCel_(a))) return colA_();
   const A = new Array(ini - 2).fill('').concat(B);
-  return { sh: sh, A: A };
+  // 4-dic-2026: última fila con algo en A..L (los cambios del último vehículo pueden seguir más abajo que su fila CEL, sin nada en A)
+  let lastAny = 0; for (let i = Z.length - 1; i >= 0; i--) if (Z[i].some(x => String(x).trim() !== '')) { lastAny = ini + i; break; }
+  return { sh: sh, A: A, lastAny: lastAny };
 }
 function escribirControl_(o) {                           // {estado:'ok'|'duplicado'|'no', nuevo, promo, valor}
   try {
@@ -426,7 +428,7 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
       if (sh.getMaxColumns() < COL_WEB) sh.insertColumnsAfter(sh.getMaxColumns(), COL_WEB - sh.getMaxColumns());
       const inicios = []; for (let i = 0; i < A.length; i++) { const a = A[i]; if (a && !esCel_(a)) inicios.push(i); }
       const lastA = (() => { for (let i = A.length - 1; i >= 0; i--) if (A[i]) return 2 + i; return 1; })(), lastV = inicios.length ? 2 + inicios[inicios.length - 1] : 1;
-      const fila = Math.max(lastV + 6, lastA + 5, 2), nf = o.correo ? 3 : 2;                       // 6 filas debajo del último registro (4 vacías entre bloques)
+      const fila = Math.max(lastV + 6, lastA + 5, (c.lastAny || 0) + 5, 2), nf = o.correo ? 3 : 2;                       // 6 filas debajo del último registro (4 vacías entre bloques)
       if (fila + nf > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), fila + nf - sh.getMaxRows());
       const k = mano ? '' : autoK_(o.km, o.aceite), kv = k === '' ? '' : (esKm_(o.km) ? Number(k) : k);
       const titulo = ([o.marca, o.modelo].filter(Boolean).join(' ') || o.tipo || 'VEHICULO').toUpperCase() + ' ' + o.placa;
@@ -741,7 +743,10 @@ function onEdit(e) {
     const ini = Math.max(2, r0 - 80), fin = Math.min(sh.getLastRow(), r0 + nr - 1 + (tocaB ? 40 : 0));
     const V = sh.getRange(ini, 1, fin - ini + 1, COLUMNAS).getDisplayValues();                    // UNA sola lectura (A..K)
     const uno = nr === 1 && c0 === c1, old = uno && e.oldValue !== undefined ? String(e.oldValue) : null, f0 = r0 - ini;
-    const tocaH = uno && c0 === 8, vH = tocaH ? Number(String(e.value === undefined ? '' : e.value).replace(/[^\d]/g, '')) : 0;   // escribió el VALOR (H) de una fila
+    const tocaH = c0 <= 8 && c1 >= 8 && nr <= 3, vH = uno && tocaH ? Number(String(e.value === undefined ? '' : e.value).replace(/[^\d]/g, '')) : 0;
+    // 4-dic-2026: Google a veces NO avisa la edición del VALOR (H) cuando se escribe justo después de la FECHA (G), o junta las dos en una sola.
+    // Por eso el valor se lee de la celda H de las filas editadas; en una fila nueva (su TOTAL CAMBIOS se calcula ahora) se revisa la promoción aunque no se haya tocado H.
+    const HV = nr <= 3 && !(uno && tocaH) ? sh.getRange(r0, 8, nr, 1).getValues().map(x => typeof x[0] === 'number' ? Math.round(x[0]) : (Number(String(x[0]).replace(/[^\d]/g, '')) || 0)) : null;   // escribió el VALOR (H) de una fila
     let aceite = '', ultI = 0, tit = '', Is = [], promoH = null; const KW = {}, IW = {};
     for (let i = 0; i < V.length; i++) {
       const r = V[i], a = String(r[0]).trim(), propio = String(r[1]).trim(), editada = i >= f0 && i < f0 + nr;
@@ -749,9 +754,10 @@ function onEdit(e) {
       if (propio) aceite = propio;
       const iv = String(r[8]).trim(); if (RX_TOTAL.test(iv)) { ultI = +iv; Is.push(ultI); }
       if (editada && iv === '' && esFilaCambio_(r)) { ultI = siguienteTotal_(ultI, limiteBloque_(tit, Is)); Is.push(ultI); IW[i] = ultI; }   // TOTAL CAMBIOS: el anterior + 1; después del de la promoción, vuelve a 1
-      if (editada && tocaH && vH >= 1000 && !esMano_(r)) {                                          // ¿es el cambio de la promoción (6.º carros/taxis, 7.º camionetas/camiones)? → el valor se divide
+      const vHi = uno && tocaH ? vH : (HV && editada ? (HV[i - f0] || 0) : 0);
+      if (editada && (tocaH || IW[i] !== undefined) && vHi >= 1000 && !esMano_(r)) {                                          // ¿es el cambio de la promoción (6.º carros/taxis, 7.º camionetas/camiones)? → el valor se divide
         const tot = IW[i] !== undefined ? IW[i] : (RX_TOTAL.test(iv) ? +iv : 0), lim = limiteBloque_(tit, Is);
-        if (lim > 0 && tot === lim) promoH = { i: i, tot: tot, e: String(r[4]).trim() };
+        if (lim > 0 && tot === lim) promoH = { i: i, tot: tot, e: String(r[4]).trim(), v: vHi };
       }
       if (!calcK || i < f0 || (!editada && propio)) continue;                                       // K: filas siguientes solo si no tienen su propio aceite
       const aceiteAnt = editada && tocaB && old !== null ? (old.trim() || aceite) : aceite;
@@ -762,11 +768,11 @@ function onEdit(e) {
     escribirCol_(sh, 9, ini, V.length, IW);
     escribirCol_(sh, 11, ini, V.length, KW);
     if (promoH) {                                                                                     // versión 25 (3-dic-2026): el dueño escribe el valor TOTAL y el Excel lo deja a la mitad
-      const f = ini + promoH.i, mitad = Math.round(vH / 2);
+      const f = ini + promoH.i, mitad = Math.round(promoH.v / 2);
       sh.getRange(f, 8).setValue(mitad);
       const ce = sh.getRange(f, 5); if (!/PROMOCI/i.test(promoH.e)) ce.setValue(promoH.e ? promoH.e + ' · ' + NOTA_PROMO : NOTA_PROMO);
       ce.setBackground('#e06666').setFontColor('#ffffff').setFontWeight('bold');
-      toast_('Cambio n.º ' + promoH.tot + ' = PROMOCIÓN 50 %: ' + miles_(vH) + ' → ' + miles_(mitad), 8);
+      toast_('Cambio n.º ' + promoH.tot + ' = PROMOCIÓN 50 %: ' + miles_(promoH.v) + ' → ' + miles_(mitad), 8);
     }
   } catch (err) { console.error(err); }
 }

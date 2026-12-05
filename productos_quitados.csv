@@ -10,3 +10,14 @@ fecha,grupo,marca,nombre,precio,motivo
 2026-12-04,bel,Otras marcas,CERA SUPER BLUE 300ML,26000,duplicado de «SIMONIZ CERA SUPER BLUE 300ML» (se dejó el de precio más alto)
 2026-12-04,fa,OEM,109A-NSB14 NISSAN,22000,orden del dueño (4-dic-2026)
 2026-12-04,fa,OEM,211A-HB20 HYUNDAI,35000,orden del dueño (4-dic-2026)
+2026-12-04,fa,Filtraire,323487 FT AIRE,18000,solo referencia; no se encontró para qué vehículo es
+2026-12-04,fa,OEM,FILTRO AIRE,30000,sin referencia ni vehículo
+2026-12-04,fa,OEM,FILTRO CABINA,25000,sin referencia ni vehículo
+2026-12-04,fa,OEM,3897 FILTRO AIRE,28000,solo referencia; no se encontró para qué vehículo es
+2026-12-04,fi,Franig,FRANIG HCX-B6217N ROSCA,30000,repetido de FRANIG HCX-B6217N TRAMPA (es separador de combustible)
+2026-12-04,fi,Partmo,"PARTMO A-11 ROSCA 13/16""X16 C",25000,la referencia no aparece como filtro de aceite en el catálogo Partmo
+2026-12-04,fc,Partmo,PARTMO A-888 COMBUSTIBLE,38000,la referencia no aparece para vehículos en el catálogo Partmo
+2026-12-04,fc,Elemfil,ELEMFIL DF9513 COMBUSTIBLE,32000,solo referencia; no se encontró para qué vehículo es
+2026-12-04,fc,Franig,FRANIG HCX-25011011,29000,no aparece en el catálogo Franig
+2026-12-04,fc,Franig,HCX-94143479 FRANIG,20000,repetido de FRANIG HCX-94143479 FT
+2026-12-04,fc,Franig,HCX-94143479K FRANIG,20000,repetido de FRANIG HCX-94143479K FT

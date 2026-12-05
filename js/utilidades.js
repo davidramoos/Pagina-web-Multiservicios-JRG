@@ -149,7 +149,7 @@ $('.search').onsubmit=e=>{e.preventDefault();go('productos',{q:$('.search input'
 (function(){const f=$('.search'),inp=$('.search input'),box=document.createElement('div');box.className='sug';f.append(box);
  const hide=()=>box.classList.remove('on');
  function show(){const q=nz(inp.value.trim());if(q.length<2)return hide();const ws=q.split(/\s+/);
-  const l=P.filter(p=>ws.every(w=>nz(p.n+' '+p.b+' '+p.s+' '+p.v).includes(w)));
+  const l=window.JRGBuscar?JRGBuscar(inp.value).l:P.filter(p=>ws.every(w=>nz(p.n+' '+p.b+' '+p.s+' '+p.v).includes(w)));   // js/buscar.js: plurales, tipo de producto, vehículo y equivalencias
   box.innerHTML=l.length?l.slice(0,8).map(p=>`<button type="button" data-sg="${p.id}"><span>${esc(p.n)}<small>${esc(p.b)}${p.d?' · '+esc(p.d):''}</small></span><b>${money(pr(p.p))}</b></button>`).join('')+`<button type="button" class="all" data-all>Ver los ${l.length.toLocaleString('es-CO')} resultados en la tienda</button>`:'<em>No encontramos nada con esa búsqueda.</em>';
   box.classList.add('on')}
  inp.addEventListener('input',show);inp.addEventListener('focus',show);

@@ -61,7 +61,7 @@ async function construir(d){
   ls.forEach((l,i)=>{const p=doc.splitTextToSize(limpia(l),AN-8),h=p.length*5.3+2.2;salto(h);
    if(i%2===0){set([247,250,255],'fill');doc.rect(M,y-4.4,AN,h,'F')}
    set(ROJO,'fill');doc.circle(M+2.2,y-1.3,.7,'F');set(TINTA,'text');doc.text(p,M+6,y);y+=h});y+=2}
- if(d.total!=null){salto(22);set(AZUL,'fill');doc.roundedRect(W-M-78,y,78,16,3,3,'F');set([255,255,255],'text');doc.setFont('helvetica','normal');doc.setFontSize(9);txt('TOTAL ESTIMADO',W-M-73,y+6.2);
+ if(d.total!=null){salto(22);set(AZUL,'fill');doc.roundedRect(W-M-78,y,78,16,3,3,'F');set([255,255,255],'text');doc.setFont('helvetica','normal');doc.setFontSize(9);txt('TOTAL APROXIMADO',W-M-73,y+6.2);
   doc.setFont('helvetica','bold');doc.setFontSize(15);txt(d.totalTxt||String(d.total),W-M-5,y+12.6,{align:'right'});y+=24}
  /* Notas */
  const nt=(d.notas||[]).filter(Boolean).concat(['¿Te gustó nuestro servicio? Califícanos en Google: maps.app.goo.gl/3RZc7joJsisa6xfs8']);   // pedir reseñas (plan SEO)

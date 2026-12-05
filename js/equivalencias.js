@@ -39,7 +39,7 @@ function hubsDeCodigo(q){build();const hs=new Set();const t=String(q).trim();if(
 function productosDe(hubs,excl){const ids=new Set();hubs.forEach(h=>(HUBP[h]||[]).forEach(i=>{if(i!==excl)ids.add(i)}));
  return[...ids].map(i=>P[i]).sort((a,b)=>(b.st?1:0)-(a.st?1:0)||a.p-b.p)}
 const esc2=s=>typeof esc==='function'?esc(s):String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const WA='https://wa.me/573125529044?text=';
+const WA='https://wa.me/573181212695?text=';
 // Tabla marca por marca con los códigos equivalentes
 function tablaHTML(hubs,limite){const f=porMarca(hubs),lim=limite||10;
  const fila=([b,cs])=>`<div class="eqr"><span>${cs.slice(0,lim).map(c=>`<code><i>${esc2(b)}</i> ${esc2(c)}</code>`).join(' ')}${cs.length>lim?` <em>+${cs.length-lim} más</em>`:''}</span></div>`;

@@ -76,7 +76,7 @@ drawCart();
 /* ---------- Comprobante dentro de la página (sin enlaces externos) ---------- */
 // Ventana con el resumen/comprobante del pedido
 function ticket(o){const m=document.createElement('div');m.className='modal';document.body.append(m);const close=()=>m.remove();
- const WA='573125529044',cita=o.cita||null,srv=o.servicio||'';
+ const WA='573181212695',cita=o.cita||null,srv=o.servicio||'';
  const show=(who,est)=>{const code='JRG-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+String(Math.floor(Math.random()*9000)+1000),when=new Date().toLocaleString('es-CO');
   const lineasCita=cita?['Cita: '+cita.texto,...(srv?['Servicio: '+srv]:[])]:[];
   const txt=['MULTISERVICIOS JRG','Comprobante '+code,when,o.t,who.nombre?'Cliente: '+who.nombre:'',who.celular?'Celular: '+who.celular:'',who.placa?'Placa / vehículo: '+who.placa:'',...lineasCita,...o.lines,o.total!=null?'Total aproximado: '+money(o.total)+' (valor aproximado, se confirma en el local)':''].filter(Boolean).join('\n');

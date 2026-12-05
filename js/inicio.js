@@ -32,7 +32,7 @@ const T=[
 ['¿Y el semisintético?','Cada 7.000 km, o cada 7 a 9 meses si tu control es por fecha.'],
 ['¿Y el aceite sintético?','Cada 10.000 km, o una vez al año si tu control es por fecha.'],
 ['Cambia el filtro con el aceite','Un filtro viejo ensucia el aceite nuevo. Pídelo junto con tu cambio y queda todo al día.'],
-['Tu historial está guardado con tu placa','Entra a Cotizar, elige «Ya he cambiado acá» y mira tus cambios anteriores y cuándo te toca el próximo.'],
+['Tu historial está guardado con tu placa','Entra a Registro, elige «Solo quiero ver mi tarjeta de cambio» y mira tus cambios anteriores y cuándo te toca el próximo.'],
 ['Revisa el nivel entre cambios','Con el motor frío y en piso plano: si está por debajo de la marca, avísanos y lo completamos.'],
 ['Luz roja del aceite encendida','Apaga el motor apenas puedas hacerlo con seguridad. Seguir manejando sin presión de aceite puede dañarlo en pocos minutos.'],
 ['No sobreexijas el motor frío','Los primeros minutos maneja suave y sin acelerar a fondo. El aceite todavía no llegó a su temperatura y protege menos.'],

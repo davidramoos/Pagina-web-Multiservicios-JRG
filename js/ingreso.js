@@ -5,7 +5,7 @@
    Se abre en /ingreso/ (es lo que lleva el QR de la página /qr/). */
 (function(){
 // Número de WhatsApp del negocio (sin + ni espacios)
-const WA='573125529044';
+const WA='573181212695';
 const num=v=>{const n=parseInt(String(v==null?'':v).replace(/\D/g,''),10);return isNaN(n)?0:n};
 const miles=n=>n?n.toLocaleString('es-CO'):'';
 const hoy=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};

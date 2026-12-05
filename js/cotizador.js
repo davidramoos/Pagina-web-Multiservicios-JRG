@@ -177,8 +177,8 @@ function agSync(){if(!AG)return;const d=durQ();if(d!==lastDur){lastDur=d;AG.refr
 AG=JRGAgenda.crear($('#agQ'),{dur:durQ});lastDur=durQ();
 $('#sendQ').onclick=()=>Q&&ticket({t:Q.valv?'Cotización de cambio de valvulina':'Cotización de cambio de aceite',lines:['Vehículo: '+Q.k+' '+Q.m+(motor&&!Q.valv?' ('+motor.n+')':''),(Q.valv?'Valvulina: ':'Aceite: ')+Q.oil.n+' ('+Q.cu+' cuartos = '+Q.txt+(Q.oil.inf?', presentación estimada':'')+')',...Q.lines.map(l=>l[0]+': '+l[1]+' ('+money(l[2])+')'),'Mano de obra: '+(Q.completo?'GRATIS (cambio completo)':'a confirmar en el local'),...(!Q.valv&&/GRANEL/i.test(Q.oil.n)?['Aceite a granel: el valor del cambio puede presentar variaciones']:[]),...(!Q.valv&&window.JRGKm&&JRGKm.inc(Q.oil.n+' '+(Q.oil.x||''))?['Próximo cambio: cada '+JRGKm.inc(Q.oil.n+' '+(Q.oil.x||'')).toLocaleString('es-CO')+' km ('+JRGKm.etiqueta(Q.oil.n+' '+(Q.oil.x||''))+')']:[]),...(BEN()&&!Q.valv?['Beneficio: '+BEN()]:[]),...(Q.oil.st?[]:['Aceite sin stock registrado: consultar disponibilidad'])],total:Q.total,ask:'full',cita:AG.valor(),servicio:srvQ(),agenda:AG});
 /* ---------- opciones ---------- */
-function modo(m){$$('.opt').forEach(o=>o.classList.toggle('sel',o.dataset.mode===m));$('#paneNuevo').hidden=m!=='nuevo';$('#paneCliente').hidden=m!=='cliente';(m==='nuevo'?$('#marca'):$('#placa')).focus();calc()}
-$$('.opt').forEach(b=>b.onclick=()=>modo(b.dataset.mode));
+// 5-dic-2026: Cotizar y Registro son páginas separadas. Cotizar muestra solo la cotización; buscar la placa / tarjeta / kilometraje está en /registro/.
+function modo(m){if(m==='cliente'){go('registro');if(window.modoRegistro)modoRegistro('cliente');return}if(!$('#v-cotizar').classList.contains('on'))go('cotizar');const pn=$('#paneNuevo');if(pn)pn.hidden=false;const mk=$('#marca');if(mk)mk.focus();calc()}
 /* ---------- búsqueda por placa (hoja de Google: solo se ve la placa consultada) ---------- */
 // Mensajes que ve el cliente cuando la consulta de placa falla
 const ERR={ocupado:'Hay muchas consultas en este momento. Intenta de nuevo en un minuto.',placa:'Revisa la placa: debe verse como ABC123 (carro) o ABC12D (moto).'};
@@ -231,7 +231,7 @@ function correoOn(r,p){const rb=$('#tkRec');if(!rb)return;rb.onclick=()=>{$('#tk
   const b=$('#tkB');b.disabled=true;b.textContent='Guardando…';const q=await JRG.correo({placa:p,celular:cel,correo:c,acepta:true});b.disabled=false;b.textContent='Activar recordatorio';
   if(!q||!q.ok)return bad({sin_api:'El recordatorio por correo todavía no está activado.',celular_distinto:'Ese celular no coincide con el registrado para esta placa.',sin_celular:'Esta placa no tiene un celular registrado. Regístrala primero con el formulario.',ocupado:'Hay muchas solicitudes. Intenta en un minuto.'}[q&&q.error]||'No pudimos guardar tu correo. Intenta de nuevo.');
   $('#tkF').hidden=true;rb.remove();$('#tcard .tmsg').insertAdjacentHTML('afterend','<p class="hint">✔ Listo. Te enviaremos un correo de recordatorio cada 25 días más o menos.</p>')}}
-window.verTarjeta=(pl,cel)=>{go('cotizar');modo('cliente');$('#placa').value=pl;buscar(pl,cel)};
+window.verTarjeta=(pl,cel)=>{go('registro');if(window.modoRegistro)modoRegistro('cliente');const i=$('#cvp'),f=$('#rcl');if(i&&f){i.value=pl;if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event('submit',{cancelable:true}))}};   // la tarjeta se ve en /registro/
 // Consulta una placa en la hoja. Los datos personales solo se muestran si el cliente confirma su celular
 async function buscar(pl,cel){const p=(typeof pl==='string'&&pl?pl:$v('placa')).toUpperCase().replace(/[^A-Z0-9]/g,''),o=$('#phist'),btn=$('#findP');cel=typeof cel==='string'?cel:'';if(typeof pl==='string'&&pl)$('#placa').value=p;
  if(!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(p)){o.innerHTML='<div class="miss">'+ERR.placa+'</div>';return}
@@ -247,7 +247,7 @@ async function buscar(pl,cel){const p=(typeof pl==='string'&&pl?pl:$v('placa')).
  $('#phist').insertAdjacentHTML('afterbegin',tarjeta(r,p));tarjetaOn(r,p);correoOn(r,p);contactoOn(p);if(CEL&&$('#tkC'))$('#tkC').value=CEL;
  $('#rep').onclick=()=>ticket({t:'Repetir mi cambio de aceite',lines:['Vehículo: '+r.vehiculo,'Placa: '+p,'Último cambio: '+u.f+' con '+(u.aceite||'el aceite anterior')+[u.fa&&'filtro de aire '+u.fa,u.fi&&'filtro de aceite '+u.fi].filter(Boolean).map(x=>', '+x).join(''),'Mano de obra: GRATIS si el cambio es completo (aceite + filtro de aceite + filtro de aire)'],total:null,ask:'name'});
  $('#otro').onclick=()=>{modo('nuevo');const pf=prefill(r.vehiculo);if(pf){$('#marca').value=pf[0];$('#modelo').value=pf[1]}selOil=null;onVeh();$('#oq').focus()}}
-$('#findP').onclick=()=>buscar();$('#placa').onkeydown=e=>{if(e.key==='Enter')buscar()};
+if($('#findP'))$('#findP').onclick=()=>buscar();if($('#placa'))$('#placa').onkeydown=e=>{if(e.key==='Enter')buscar()};
 window.JRGOil={VOILS,FAM,famKey,costoAceite,
 /* Filtros que le sirven a un vehículo (los mismos del cotizador), para el registro: id = fi | fa | fc | ft; c = clase (carro|camioneta|camion); f = g | d */
  filtros(id,k,m,c,f){const sc=cls,sf=fuel,sm=motoOv;cls=c;fuel=f;motoOv=isMoto(k);try{const d=FT.find(x=>x[0]===id);return{ops:d?compat(d,k,m):[],ref:FBP(id,isMoto(k))||0}}finally{cls=sc;fuel=sf;motoOv=sm}}};

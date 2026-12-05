@@ -6,7 +6,7 @@
                              El kilometraje queda PENDIENTE en CONTROL 2026 (columna L) hasta que el taller escribe SÍ.
    Usa las mismas listas del cotizador: VEH, REFV, MOT, QOILS, P y JRGOil (js/cotizador.js). */
 (function(){
-const WA='573125529044';
+const WA='573181212695';
 const num=v=>{const n=parseInt(String(v==null?'':v).replace(/\D/g,''),10);return isNaN(n)?0:n};
 const miles=n=>n?Number(n).toLocaleString('es-CO'):'';
 const hoy=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};

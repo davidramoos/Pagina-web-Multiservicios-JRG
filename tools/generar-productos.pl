@@ -19,7 +19,7 @@ binmode(STDOUT, ':encoding(UTF-8)');
 # La dirección de cada producto debe coincidir con la que calcula js/utilidades.js (misma regla: categoría + nombre).
 my $ROOT   = "$FindBin::Bin/..";
 my $DOMAIN = 'https://multiserviciosjrg.com';
-my $WA     = '573125529044';
+my $WA     = '573181212695';
 my $HOY    = strftime('%Y-%m-%d', localtime);
 
 sub rd { my $p = shift; open(my $f, '<:encoding(UTF-8)', $p) or die "no puedo leer $p: $!"; local $/; my $s = <$f>; close $f; $s }
@@ -350,7 +350,7 @@ sub textos {
     push @P, 'Te ayudamos a encontrar la medida o la referencia que necesitas cuando vengas a tu cambio o servicio.';
     push @P, 'Escríbenos por WhatsApp con la medida o una foto de la pieza y te confirmamos disponibilidad y precio.';
   }
-  push @faq, ['¿Cómo lo pido?', "Escríbenos por WhatsApp al 312 552 9044 con el nombre del producto, agrégalo a tu pedido en la tienda en línea o cómpralo directamente en el local: $LOCAL."];
+  push @faq, ['¿Cómo lo pido?', "Escríbenos por WhatsApp al 318 121 2695 con el nombre del producto, agrégalo a tu pedido en la tienda en línea o cómpralo directamente en el local: $LOCAL."];
   push @faq, ['¿Está disponible?', $st ? 'Aparece con existencias en nuestro inventario. Igual te confirmamos antes de que vengas.' : 'Consulta disponibilidad: escríbenos y te confirmamos si lo tenemos o si lo podemos conseguir.'];
   push @faq, ['¿Cuál es el horario del taller?', 'Lunes a sábado de 8:00 a.m. a 5:30 p.m., jornada continua. Domingos y festivos de 9:00 a.m. a 12:30 p.m.'];
   return { corto => $corto, parrafos => \@P, faq => \@faq, guias => \@guia, tipo => $tipo, pres => $pres, lit => $lit };
@@ -772,7 +772,7 @@ for my $s (@SV) {
   push @migas, { n => $s->{nombre}, u => $s->{path} };
   my @graph = ({ '@type' => 'BreadcrumbList', itemListElement => [ map { { '@type' => 'ListItem', position => $_ + 1, name => $migas[$_]{n}, item => $DOMAIN . $migas[$_]{u} } } 0 .. $#migas ] });
   push @graph, { '@type' => 'Service', name => $s->{svc}, serviceType => $s->{svc}, url => $url, description => $s->{meta}, areaServed => { '@type' => 'City', name => 'Bogotá' },
-    provider => { '@type' => ['AutoRepair', 'Store'], '@id' => "$DOMAIN/#negocio", name => 'Multiservicios JRG', telephone => '+573125529044',
+    provider => { '@type' => ['AutoRepair', 'Store'], '@id' => "$DOMAIN/#negocio", name => 'Multiservicios JRG', telephone => '+573181212695',
       address => { '@type' => 'PostalAddress', streetAddress => 'Carrera 5L 49D-08 Sur, Hacienda Los Molinos', addressLocality => 'Bogotá', addressCountry => 'CO' } } } if $s->{svc};
   push @graph, { '@type' => 'FAQPage', mainEntity => [ map { { '@type' => 'Question', name => $_->[0], acceptedAnswer => { '@type' => 'Answer', text => $_->[1] } } } @{ $s->{faq} } ] } if @{ $s->{faq} };
   my $ld = $ld_enc->({ '@context' => 'https://schema.org', '@graph' => \@graph });

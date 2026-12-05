@@ -5,7 +5,7 @@
 // Colores del PDF en RGB (los mismos de la página)
 const AZUL=[10,42,102],ROJO=[226,35,26],TINTA=[11,27,58],ACERO=[79,95,124],LINEA=[213,225,245],CIELO=[231,241,255];
 // Datos del negocio que salen en el encabezado del comprobante
-const NEGOCIO={nombre:'MULTISERVICIOS JRG',lema:'Lubricación y mantenimiento automotriz · Bogotá',dir:'Carrera 5L 49D-08 Sur, Hacienda Los Molinos, Bogotá',tel:'312 552 9044 · 320 806 5049',
+const NEGOCIO={nombre:'MULTISERVICIOS JRG',lema:'Lubricación y mantenimiento automotriz · Bogotá',dir:'Carrera 5L 49D-08 Sur, Hacienda Los Molinos, Bogotá',tel:'318 121 2695',
  horario:'Lunes a sábado 8:00 AM a 5:30 PM · Domingos y festivos 9:00 AM a 12:30 PM'};
 let cargando=null;
 // jsPDF se carga una sola vez, solo cuando alguien pide el PDF

@@ -34,7 +34,7 @@ const MAX_CORREOS_SEGUIDOS = 6;           // si no hace un cambio nuevo, deja de
 const MESES_ENTRE_CAMBIOS = 3;            // si no se sabe el tipo de aceite: próximo cambio = último cambio + 3 meses. Si se sabe, se usa MESES_CAMBIO (mineral 3, semi 7, sintético 12)
 const MAX_CORREOS_POR_DIA = 80;           // el límite gratis de Gmail es ~100 al día
 const LISTA_VENCIDOS_MAX_DIAS = 60;       // la lista de WhatsApp incluye vencidos hasta 60 días atrás
-const TEL_NEGOCIO = '3125529044';
+const TEL_NEGOCIO = '3181212695';
 const NOMBRE_NEGOCIO = 'Multiservicios JRG';
 const HOJA_CORREOS = 'CORREOS';           // placa, celular, correo, estado (solo quien aceptó)
 
@@ -108,6 +108,9 @@ function json_(o) {
 
 /* ---------- Utilidades ---------- */
 function normPlaca_(x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function placaGuion_(x) {                                   // 5-dic-2026: en el Excel la placa va con guion (ABC-123, motos ABC-12D), como las escribe el taller; la página la manda sin guion
+  const p = normPlaca_(x), m = p.match(/^([A-Z]{3})(\d{2}[A-Z0-9])$/); return m ? m[1] + '-' + m[2] : p;
+}
 const RX_PLACA = /^[A-Z]{3}\d{2}[A-Z0-9]$/;              // carro ABC123 / moto ABC12D
 function limite_() {
   const c = CacheService.getScriptCache(), k = 'rl_' + Math.floor(Date.now() / 60000);
@@ -431,7 +434,7 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
       const fila = Math.max(lastV + 6, lastA + 5, (c.lastAny || 0) + 5, 2), nf = o.correo ? 3 : 2;                       // 6 filas debajo del último registro (4 vacías entre bloques)
       if (fila + nf > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), fila + nf - sh.getMaxRows());
       const k = mano ? '' : autoK_(o.km, o.aceite), kv = k === '' ? '' : (esKm_(o.km) ? Number(k) : k);
-      const titulo = ([o.marca, o.modelo].filter(Boolean).join(' ') || o.tipo || 'VEHICULO').toUpperCase() + ' ' + o.placa;
+      const titulo = ([o.marca, o.modelo].filter(Boolean).join(' ') || o.tipo || 'VEHICULO').toUpperCase() + ' ' + placaGuion_(o.placa);
       sh.getRange(fila, 1, nf, COL_WEB).setBackground(verde); sh.getRange(fila, 1, nf, 1).setNumberFormat('@');
       sh.getRange(fila, 1, 1, COL_WEB).setValues([[titulo, o.aceite || '', mano ? '' : o.fa || '', mano ? '' : o.fi || '', mano ? NOTA_MANO : o.fc || '', o.cant === '' ? '' : Number(o.cant), '', o.valor === '' ? '' : o.valor, mano ? '' : 1, o.km, kv, MARCA_WEB + (mano ? ' · MANO DE OBRA (no cuenta como cambio)' : '')]]);
       sh.getRange(fila, 7).setValue(o.f).setNumberFormat('dd/MM/yy'); if (o.cant !== '') sh.getRange(fila, 6).setNumberFormat('# ?/?');
@@ -1487,4 +1490,24 @@ function ordenCambios_(simular) {
   const res = { simular: simular, vehiculos: bloques.length, revisados: revisados, desordenados: ordenados, filasMovidas: filasMov, aceitesEscritos: aceites, saltados: saltados, ejemplos: ej };
   console.log(JSON.stringify(res, null, 1));
   return res;
+}
+
+/* ---------- Placas con guion (5-dic-2026) ----------
+   La página manda la placa sin guion (ABC123) y desde la versión 30 el registro la escribe con guion (ABC-123), como el resto del Excel.
+   ponerGuionPlacas() corrige una sola vez los vehículos que ya estaban sin guion: solo cambia la placa cuando es la ÚLTIMA palabra del nombre
+   del vehículo (columna A de CONTROL 2026), escrita pegada (ABC123 / ABC12D). simularGuionPlacas() solo cuenta y muestra ejemplos. */
+function simularGuionPlacas() { return guionPlacas_(true); }
+function ponerGuionPlacas() { return guionPlacas_(false); }
+function guionPlacas_(simular) {
+  const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(HOJA_CONTROL), n = sh.getLastRow() - 1;
+  const R = sh.getRange(2, 1, n, 1), A = R.getValues(), rx = /(^|[^A-Z0-9-])([A-Z]{3})(\d{2}[A-Z0-9])\s*$/;
+  let c = 0; const ej = [], cambios = [];
+  for (let i = 0; i < n; i++) {
+    const a = String(A[i][0]); if (!a.trim() || esCel_(a.trim()) || typeof A[i][0] !== 'string') continue;
+    if (!rx.test(a.toUpperCase())) continue;
+    const nuevo = a.replace(/([A-Za-z]{3})(\d{2}[A-Za-z0-9])\s*$/, (m, x, y) => x.toUpperCase() + '-' + y.toUpperCase());
+    if (nuevo !== a) { c++; if (ej.length < 15) ej.push((i + 2) + ': ' + a + ' → ' + nuevo); cambios.push([i + 2, nuevo]); }
+  }
+  if (!simular) { cambios.forEach(x => sh.getRange(x[0], 1).setValue(x[1])); _BLQ = {}; _COLA = null; }   // solo las celdas que cambian
+  const res = { simular: simular, corregidas: c, ejemplos: ej }; console.log(JSON.stringify(res, null, 1)); return res;
 }

@@ -6,7 +6,7 @@
 (function(){
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 // WhatsApp del negocio
-const WA='573125529044';
+const WA='573181212695';
 const num=v=>{const n=parseInt(String(v==null?'':v).replace(/\D/g,''),10);return isNaN(n)?0:n};
 const miles=n=>n?n.toLocaleString('es-CO'):'';
 function pf(t){const a=window.JRGKm?JRGKm.fechas(t):[];return a.length?a[0]:null}   // acepta 25/10/2026, 25-10-26 y 2026-10-25
@@ -66,7 +66,7 @@ function html(r,placa,o){o=o||{};if(!r||!r.cambios||!r.cambios.length)return'';
  return '<section class="pcard" aria-label="Tarjeta de cambio de aceite"><div class="pch"><span class="plogo" role="img" aria-label="Multiservicios JRG"></span><div><small>Tarjeta de cambio de aceite</small><b>'+esc(r.vehiculo||'Mi vehículo')+'</b><span>Placa '+esc(pl)+(dueño?' · '+esc(dueño):'')+'</span></div></div>'+st+kp+rg
  +'<p class="phint">Desliza la tabla a la derecha para ver todos los cambios →</p><div class="ptw" tabindex="0" role="region" aria-label="Historial de cambios (desliza para ver todas las columnas)"><table class="pt" style="min-width:'+(140+cols*88)+'px"><thead>'+cab+'</thead><tbody>'+cuerpo+'</tbody></table></div>'
  +'<div class="sellos" aria-label="Sellos: '+cy.hechos+' de '+cols+'">'+sellos+'</div>'+promo+'<p class="pnote">Esta tarjeta solo la actualiza Multiservicios JRG. Los kilómetros que reportes quedan pendientes hasta que el taller los confirme.'+(e?' El próximo cambio se calcula según tu aceite y cómo se controla tu vehículo: por kilometraje (mineral o a granel cada 5.000 km, semisintético 7.000 km, sintético 10.000 km) o por fecha (mineral cada 3 a 4 meses, semisintético 7 a 9 meses, sintético 12 meses).':'')+'</p>'
- +'<div class="pcf"><b>Multiservicios JRG</b><span>Cra. 5 L No. 49D - 08 Sur · MJ 7 - B/ Hacienda Los Molinos · Bogotá D.C.</span><span>312 552 9044 · 318 121 2695 · multiserviciosjrg18@gmail.com</span></div></section>'}
+ +'<div class="pcf"><b>Multiservicios JRG</b><span>Cra. 5 L No. 49D - 08 Sur · MJ 7 - B/ Hacienda Los Molinos · Bogotá D.C.</span><span>318 121 2695 · multiserviciosjrg18@gmail.com</span></div></section>'}
 window.JRGTarjeta={html,ciclo,pf,dmy};
 if(window.IMGS&&IMGS['logomultijrg.png'])document.documentElement.style.setProperty('--logo','url('+IMGS['logomultijrg.png']+')');
 

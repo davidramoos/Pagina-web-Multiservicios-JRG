@@ -89,7 +89,7 @@ my ($navver) = $base =~ m{<script src="js/navidad\.js\?v=([0-9a-z]+)" defer></sc
 die "no encontre la version de js/navidad.js en index.html" unless $navver;
 my $anchor_boot_tag = qq{<script src="js/navidad.js?v=$navver" defer></script>};
 
-my $anchor_cotizar  = q{<section class="view" id="v-cotizar"><div class="pagehead"><div class="wrap"><h1>Cotiza tu cambio de aceite</h1><p>Elige cómo quieres empezar y recibe el valor estimado en segundos. Con el cambio completo, la mano de obra es gratis.</p></div></div>};
+my $anchor_cotizar  = q{<section class="view" id="v-cotizar"><div class="pagehead"><div class="wrap"><h1>Cotiza tu cambio de aceite</h1><p>Elige tu vehículo y tu aceite y recibe el valor estimado en segundos. Con el cambio completo, la mano de obra es gratis.</p></div></div>};
 my $anchor_nosotros = q{<section class="view" id="v-nosotros"><div class="pagehead"><div class="wrap"><h1>Quiénes somos</h1><p>Experiencia en lubricación y mantenimiento automotriz, con un servicio transparente y cercano.</p></div></div>};
 my $anchor_contacto = q{<section class="view" id="v-contacto"><div class="pagehead"><div class="wrap"><h1>Hablemos</h1><p>Solicita tu cita desde aquí o escríbenos con el botón de WhatsApp.</p></div></div>};
 my $anchor_liquidos = q{<section class="view" id="v-liquidos"><div class="pagehead"><div class="wrap"><h1>Cambio de líquidos</h1><p>Frenos, valvulina, refrigerante e hidráulico, con máquina de succión y el producto que tú elijas. Mira la marca, el valor y todo lo que le hacemos a tu vehículo.</p></div></div>};
@@ -131,13 +131,13 @@ my @main = (
    meta=>'¿Cuánto cuesta el cambio de aceite? Elige vehículo, aceite y filtros y mira el precio al instante. Mano de obra gratis con el cambio completo. Sur de Bogotá.',
    h2=>'Cotizador de cambio de aceite en Bogotá',
    p1=>'En Multiservicios JRG cotizas tu cambio de aceite en línea, sin filas ni llamadas: eliges tu vehículo y el aceite —mineral, semisintético o sintético— y el cotizador te muestra el valor exacto, con filtros incluidos si los necesitas.',
-   p2=>'Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra no tiene costo. Usamos máquina de succión, así que el aceite usado sale limpio, sin derrames ni demoras. Si ya eres cliente, consulta tu historial con tu placa y mira cuándo te toca el próximo cambio. Mira ejemplos de precios en <a href="/cambio-de-aceite-bogota/">cambio de aceite en Bogotá</a>. Lee también en el blog: <a href="/blog/cuantos-cuartos-de-aceite-lleva-mi-carro/">¿Cuántos cuartos de aceite lleva mi carro?</a>.',
+   p2=>'Con el cambio completo (aceite, filtro de aceite y filtro de aire) la mano de obra no tiene costo. Usamos máquina de succión, así que el aceite usado sale limpio, sin derrames ni demoras. Si ya eres cliente, en <a href="/registro/">Registro y tarjeta de cambio</a> consultas tu historial con tu placa, envías tu kilometraje y ves cuándo te toca el próximo cambio. Mira ejemplos de precios en <a href="/cambio-de-aceite-bogota/">cambio de aceite en Bogotá</a>. Lee también en el blog: <a href="/blog/cuantos-cuartos-de-aceite-lleva-mi-carro/">¿Cuántos cuartos de aceite lleva mi carro?</a>.',
    faq=>[['¿Cuánto vale un cambio de aceite?','Depende del aceite que elijas y de cuántos cuartos lleva tu motor. Elige tu vehículo en el cotizador y ves el valor exacto, con los filtros si los necesitas.'],
          ['¿Cobran la mano de obra?','No, cuando haces el cambio completo: aceite, filtro de aceite y filtro de aire.'],
          ['¿Cobran fracciones de cuarto?','No. Cobramos por cuartos enteros: si tu motor lleva 4 1/4 cuartos, se cobra como 4 (un galón).'],
          ['¿Cuánto se demora el cambio de aceite?','Unos 30 minutos si es solo el aceite y unos 45 con filtros. Si agendas tu cita desde el cotizador, el horario ya tiene en cuenta ese tiempo.'],
          ['¿Necesito cita?',"Puedes llegar en nuestro horario ($HORARIO) o agendar tu cita desde el cotizador."],
-         ['Ya cambié aquí, ¿qué hago?','Elige «Ya he cambiado acá» y busca tu placa: ves tus cambios anteriores y cuándo te toca el próximo.']] },
+         ['Ya cambié aquí, ¿qué hago?','Entra a Registro (el botón «Ya he cambiado aquí» o «Solo quiero ver mi tarjeta de cambio») y escribe tu placa: ves tus cambios anteriores, cuándo te toca el próximo y puedes enviar tu kilometraje.']] },
 
  { folder=>'productos', view=>'productos', anchor=>$anchor_productos,
    title=>'Tienda de aceites, filtros y lubricantes en el sur de Bogotá | Multiservicios JRG',

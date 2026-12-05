@@ -5,7 +5,7 @@ window.PRECIOS_SERV={
  ocultar_sin_existencias:false,   // false = la página muestra TODOS los productos (los agotados salen con «Consultar disponibilidad»). true = esconde los que no tienen existencias
  mano_obra_valvulina:30000,   // mano de obra del cambio de valvulina (se suma al precio de la valvulina)
  // Líquido de frenos (por el cambio, con litro incluido)
- 'fr-ate':130000,             // ATE SL DOT 4 (alemán, azul)
+ 'fr-ate':140000,             // ATE SL DOT 4 (alemán, azul)
  'fr-cofre':120000,           // Cofre DOT 4
  // Refrigerante (cada marca incluye aditivo limpiador Liqui Moly y máquina de succión)
  'rf-fl':140000,              // Full Line
@@ -13,7 +13,7 @@ window.PRECIOS_SERV={
  'rf-si':150000,              // Simoniz
  'rf-lu':150000,              // Lubristone
  'rf-ac':160000,              // ACDelco
- 'rf-lm':210000,              // Liqui Moly
+ 'rf-lm':320000,              // Liqui Moly
  // Hidráulico (dirección)
  'hi-bas':80000,              // Hidráulico económico
  'hi-ac':160000               // ACDelco ATF 3

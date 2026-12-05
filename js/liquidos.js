@@ -8,7 +8,7 @@ const MO_VALV=(window.PRECIOS_SERV&&PRECIOS_SERV.mano_obra_valvulina)||30000;   
 const COMUN_FRENOS=['Cambio con sistema de succión','1 año de garantía por el cambio','Se purga todo el sistema de frenos'];
 // Servicios de líquidos: cada uno con id, marca, nombre y precio. Se editan los precios en precios-servicios.js cuando aplica
 const FRENOS=[
- {id:'fr-ate',marca:'ATE',nombre:'ATE SL DOT 4 — alemán (el azul)',pres:'1 litro',precio:130000,img:'img/liquidos/ate-sl-dot4-1l.webp',
+ {id:'fr-ate',marca:'ATE',nombre:'ATE SL DOT 4 — alemán (el azul)',pres:'1 litro',precio:140000,img:'img/liquidos/ate-sl-dot4-1l.webp',
   desc:'Líquido de frenos alemán ATE, DOT 4, de baja viscosidad pensado para los sistemas de frenos modernos con ABS. Es la opción de máxima calidad: resiste muy bien el calor y mantiene el pedal firme.',
   tag:'Calidad premium'},
  {id:'fr-cofre',marca:'Cofre',nombre:'Cofre DOT 4 — americano',pres:'1 litro',precio:120000,img:'img/liquidos/cofre-dot4.webp',
@@ -21,7 +21,7 @@ const REFRIG=[
  {id:'rf-si',marca:'Simoniz',nombre:'Refrigerante Simoniz',pres:'',precio:150000,img:'img/liquidos/simoniz-refrigerante.webp',desc:'Refrigerante Simoniz en los colores que usan los motores actuales. Buena protección contra el calor y la corrosión.'},
  {id:'rf-lu',marca:'Lubristone',nombre:'Refrigerante Lubristone',pres:'',precio:150000,img:'img/refrigerantes/refrigerante-lubristone-verde-galon.webp',desc:'Refrigerante Lubristone, disponible en varios colores. Protege el sistema de enfriamiento y ayuda a evitar el recalentamiento.'},
  {id:'rf-ac',marca:'ACDelco',nombre:'Refrigerante ACDelco',pres:'',precio:160000,img:'img/refrigerantes/refrigerante-acdelco-verde-galon.webp',desc:'Refrigerante ACDelco, la marca de repuestos originales de General Motors. Excelente protección para el motor.'},
- {id:'rf-lm',marca:'Liqui Moly',nombre:'Refrigerante Liqui Moly',pres:'',precio:210000,img:'img/liquidos/liqui-moly-raf.webp',desc:'Refrigerante alemán Liqui Moly (RAF 12+ rojo-naranja o RAF 11 verde-azul, al 50 %). La máxima calidad para tu sistema de enfriamiento.',tag:'Calidad premium'}];
+ {id:'rf-lm',marca:'Liqui Moly',nombre:'Refrigerante Liqui Moly',pres:'',precio:320000,img:'img/liquidos/liqui-moly-raf.webp',desc:'Refrigerante alemán Liqui Moly (RAF 12+ rojo-naranja o RAF 11 verde-azul, al 50 %). La máxima calidad para tu sistema de enfriamiento.',tag:'Calidad premium'}];
 const COMUN_HID=['Proceso de lavado repetitivo del sistema','Sale el líquido viejo y la suciedad antes de dejar el nuevo','Revisamos fugas y nivel al terminar'];
 const HIDRAULICO=[
  {id:'hi-bas',marca:'Hidráulico básico',nombre:'Hidráulico económico',pres:'',precio:80000,img:'img/liquidos/hidraulico-economico.webp',desc:'Líquido hidráulico económico para la dirección. Cumple para el uso diario y es la opción más accesible.'},

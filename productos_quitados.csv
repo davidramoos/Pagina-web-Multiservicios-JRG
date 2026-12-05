@@ -21,3 +21,12 @@ fecha,grupo,marca,nombre,precio,motivo
 2026-12-04,fc,Franig,FRANIG HCX-25011011,29000,no aparece en el catálogo Franig
 2026-12-04,fc,Franig,HCX-94143479 FRANIG,20000,repetido de FRANIG HCX-94143479 FT
 2026-12-04,fc,Franig,HCX-94143479K FRANIG,20000,repetido de FRANIG HCX-94143479K FT
+
+2026-12-04,fa,OEM,FILTRO CABINA MAZDA,25000,solo dice la marca del carro (sin modelo); orden del dueño
+2026-12-04,fa,OEM,FILTRO AIRE NISSAN,28000,solo dice la marca del carro (sin modelo); orden del dueño
+2026-12-04,fa,OEM,FILTRO CABINA RENAULT,30000,solo dice la marca del carro (sin modelo); orden del dueño
+2026-12-04,fa,OEM,FILTRO AIRE FORD,38000,solo dice la marca del carro (sin modelo); orden del dueño
+2026-12-04,fa,OEM,FILTRO AIRE HYUNDAI,35000,solo dice la marca del carro (sin modelo); orden del dueño
+2026-12-04,fa,OEM,FILTRO DE AIRE FIAT,30000,solo dice la marca del carro (sin modelo); orden del dueño
+2026-12-04,fa,OEM,FILTRO DE AIRE RENAULT,28000,solo dice la marca del carro (sin modelo); orden del dueño
+2026-12-04,fa,OEM,FILTRO DE AIRE SSANG,30000,solo dice la marca del carro (sin modelo); orden del dueño

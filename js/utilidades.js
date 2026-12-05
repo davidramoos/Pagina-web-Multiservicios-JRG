@@ -1,3 +1,7 @@
+/* 5-dic-2026: quien entra escaneando el QR del local (/registro/?desde=qr) no ve las preguntas frecuentes de Registro
+   (el que entra normal a /registro/ sí). La marca se guarda en la sesión y la dirección queda limpia (/registro/). */
+(function(){try{if(/[?&]desde=qr\b/.test(location.search)){sessionStorage.setItem('jrgQR','1');history.replaceState(history.state,'',location.pathname)}
+if(sessionStorage.getItem('jrgQR'))document.documentElement.classList.add('desde-qr')}catch(e){}})();
 /* 3-dic-2026: si el celular muestra una copia VIEJA de la página (con el formulario de registro escrito a mano), se recarga sola
    con la versión nueva (registro paso a paso con listas). Solo una vez por sesión para no quedar en un ciclo. */
 document.addEventListener('DOMContentLoaded',function(){try{if(document.getElementById('rv')&&!document.getElementById('g_tj')&&!sessionStorage.getItem('jrgNueva')){sessionStorage.setItem('jrgNueva','1');location.replace('/registro/?nueva='+Date.now())}}catch(e){}});

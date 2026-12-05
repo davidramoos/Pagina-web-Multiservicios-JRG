@@ -55,8 +55,8 @@ $('#rotro').onclick=()=>{$('#rv').reset();SV.value='aceite_filtros';AGR.limpiar(
 function dibujar(){const u=$('#qrurl').value.trim(),box=$('#qrbox');
  if(!/^https?:\/\//i.test(u)){box.innerHTML='<p class="hint">Escribe la dirección completa de tu página (empieza por https://).</p>';return}
  const q=qrcode(0,'M');q.addData(u);q.make();box.innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}
-function base(){let b='';try{b=location.origin}catch(e){}return /^https?:/i.test(b)&&!/claudeusercontent|localhost|127\.0\.0\.1/.test(b)?b+'/registro/':''}
-window.qrIniciar=()=>{const b=base();$('#qrurl').value=b||'https://multiserviciosjrg.com/registro/';$('#qrwarn').hidden=!!b;dibujar()};
+function base(){let b='';try{b=location.origin}catch(e){}return /^https?:/i.test(b)&&!/claudeusercontent|localhost|127\.0\.0\.1/.test(b)?b+'/registro/?desde=qr':''}
+window.qrIniciar=()=>{const b=base();$('#qrurl').value=b||'https://multiserviciosjrg.com/registro/?desde=qr';$('#qrwarn').hidden=!!b;dibujar()};
 $('#qrurl').oninput=dibujar;
 $('#qrprint').onclick=()=>{document.body.classList.add('pq');print();setTimeout(()=>document.body.classList.remove('pq'),800)};
 $('#qrpng').onclick=()=>{const s=$('#qrbox svg');if(!s)return;const W=1200,x=new XMLSerializer().serializeToString(s),im=new Image();

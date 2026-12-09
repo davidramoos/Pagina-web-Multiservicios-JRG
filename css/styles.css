@@ -639,3 +639,5 @@ a.cartbtn{text-decoration:none;display:inline-block}
 
 /* Entrada por el QR del local: sin preguntas frecuentes en Registro (js/utilidades.js) */
 .desde-qr #v-registro .seo-faq{display:none}
+/* Sugerencias del buscador con la foto del producto a la izquierda (8-dic-2026) */
+.sug button{align-items:center}.sug button>span{flex:1;min-width:0}.sug .sgi{flex:0 0 56px;width:56px;height:56px;border-radius:10px;background:#fff;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}.sug .sgi img{width:100%;height:100%;object-fit:contain}.sug .sgi .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background-size:80% auto;background-repeat:no-repeat;background-position:center}.sug .sgi .ph[hidden]{display:none}.sug .sgi .ph svg{width:100%;height:100%}

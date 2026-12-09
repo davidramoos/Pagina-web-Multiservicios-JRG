@@ -105,6 +105,10 @@ INV.forEach(r=>{if((r[0]==='ac'||r[0]==='am')&&/PRO-LEDUSA|H7 12V/i.test(r[3]))r
 // Si cambias el nombre de un producto en el inventario, hay que cambiarlo aquí también (si no, la foto se pierde). Si borras un producto, borra su línea.
 // Las rondas de abajo dicen de dónde salieron las fotos; las de "referencia" NO son la pieza exacta, hay que reemplazarlas cuando se tenga la foto real
 const FOTOS={
+// 8-dic-2026: filtros de aire nuevos del listado del POS (foto de referencia, no es la pieza exacta)
+"ZJ01-13-Z40 AIRE MAZDA 2 - 3 FLEXIBLE":"img/genericas/filtro-aire.webp",
+"HFY1109130DB AIRE HAFEI - ZHONGYI - RUIYI":"img/genericas/filtro-aire.webp",
+
 // Fotos de REFERENCIA (5-dic-2026, orden del dueño: dejarlas): no son la pieza exacta; filtros de aire = foto genérica de filtro de aire, aceite/combustible = foto de otro filtro de la misma marca y tipo. Cambiar por la foto real cuando se tenga.
 "10424 FT SKODA FABIA":"img/genericas/filtro-aire.webp",
 "1109012U8010 AIRE CHINO JAC J3 1.3 VELOCE":"img/genericas/filtro-aire.webp",

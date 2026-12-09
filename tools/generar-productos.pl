@@ -391,6 +391,10 @@ for my $cf (values %CATF) {
   closedir $dh;
 }
 
+# 9-dic-2026: productos NUESTROS por grupo de equivalencia (para mostrar foto de los equivalentes que sí tenemos, marca por marca)
+my %HUBPR;
+for my $it (@PR) { next unless $EQ_GRUPOS{$it->{r}[0]}; my @h = eq_hubs($it->{r}[3]); $it->{hubs} = \@h; push @{ $HUBPR{$_} }, $it for @h }
+
 # ---------- Generar cada página ----------
 my $J = JSON::PP->new->canonical;
 my %porcat;
@@ -409,18 +413,33 @@ for my $it (@PR) {
   # Equivalencias (solo filtros): tabla con las marcas que vendemos y las de referencia, frase corta y pregunta frecuente
   my ($eqH, $eqLinea) = ('', '');
   if ($EQ_GRUPOS{$c}) {
-    my @tab = eq_tabla(eq_hubs($n));
+    my @tab = eq_tabla(@{ $it->{hubs} || [] });
     # 9-dic-2026: UNA sola referencia por marca (la que aparece en el nombre del producto; si no, la más corta). Igual que unaPorMarca() en js/equivalencias.js
     { my $nn = eqnorm($n); for my $r (@tab) { my ($e) = grep { my $k = eqnorm($_); length($k) >= 3 && index($nn, $k) >= 0 } @{ $r->[1] }; $r->[1] = [ $e // $r->[1][0] ] } }
     if (@tab) {
       my %nos = map { $_ => 1 } @EQ_NUESTRAS;
+      # 9-dic-2026: equivalentes que SÍ tenemos (otros productos del inventario en los mismos grupos), por marca, con foto. Igual que js/equivalencias.js
+      my (%vis, %eqp); $vis{$it} = 1;
+      for my $h (@{ $it->{hubs} }) { for my $o (@{ $HUBPR{$h} || [] }) { next if $vis{$o}++; push @{ $eqp{$o->{r}[2]} }, $o } }
+      for my $k (keys %eqp) { $eqp{$k} = [ sort { ($b->{r}[5] ? 1 : 0) <=> ($a->{r}[5] ? 1 : 0) || $a->{r}[4] <=> $b->{r}[4] } @{ $eqp{$k} } ] }
+      my $tarj = sub { my ($o) = @_; my ($oi) = imagen($o->{r}[0], $o->{r}[2], $o->{r}[3]);
+        '<a class="pp-eqp" href="' . $o->{url} . '"><img src="' . esc($oi) . '" alt="' . esc($o->{r}[3]) . '" loading="lazy" width="64" height="64"><span><b>' . esc($o->{r}[3]) . '</b><small>' . money($o->{r}[4]) . ' · ' . ($o->{r}[5] ? 'Disponible' : 'Consultar disponibilidad') . '</small></span></a>' };
+      for my $r (@tab) { my $ps = $eqp{$r->[0]} or next; my $pn = eqnorm($ps->[0]{r}[3]);   # la referencia que se muestra = la de nuestro producto
+        my ($e) = sort { length($b) <=> length($a) } grep { my $k = eqnorm($_); length($k) >= 3 && index($pn, $k) >= 0 } map { @{ $EQ{$_}{$r->[0]} || [] } } @{ $it->{hubs} };
+        $r->[1] = [ $e ] if $e && index(eqnorm($n), eqnorm($r->[1][0])) < 0 }
+      my %entab = map { $_->[0] => 1 } @tab;
       my $fila = sub { my ($b, $cs) = @{ $_[0] }; my $lim = 6; my @v = @$cs[0 .. ($#$cs < $lim - 1 ? $#$cs : $lim - 1)];
-        '<tr><th scope="row">' . esc($b) . '</th><td>' . join(', ', map { esc($_) } @v) . (@$cs > $lim ? ' <em>+' . (@$cs - $lim) . ' más</em>' : '') . '</td></tr>' };
+        my $ps = $nos{$b} ? $eqp{$b} : undef;
+        '<tr><th scope="row">' . esc($b) . '</th><td>' . join(', ', map { esc($_) } @v) . (@$cs > $lim ? ' <em>+' . (@$cs - $lim) . ' más</em>' : '')
+          . ($ps ? '<div class="pp-eqps">' . join('', map { $tarj->($_) } @$ps[0 .. ($#$ps < 3 ? $#$ps : 3)]) . '</div>' : '') . '</td></tr>' };
       my @a = grep { $nos{$_->[0]} } @tab; my @o = grep { !$nos{$_->[0]} } @tab;
+      push @a, map { [ $_, [] ] } grep { !$entab{$_} && $eqp{$_} } @EQ_NUESTRAS;   # marca nuestra con producto equivalente pero sin código en la tabla
+      my @disp = grep { $eqp{$_->[0]} } @a;
       # frase corta: un código por cada marca de referencia más buscada (máx. 3)
       my @ref; for my $b (qw(Baldwin Fleetguard Donaldson Wix Mann)) { my ($t) = grep { $_->[0] eq $b } @o; push @ref, "$b $t->[1][0]" if $t && @ref < 3 }
       $eqLinea = 'Equivale a ' . ((@ref > 1) ? join(', ', @ref[0 .. $#ref - 1]) . ' y ' . $ref[-1] : $ref[0]) . '.' if @ref;
       $eqH = '<h2>Equivalencias</h2><p>' . ($eqLinea ? esc($eqLinea) . ' ' : '') . 'Son referencias de otras marcas que cumplen la misma función que este filtro; te sirven para reconocer el que traes. Las marcas de referencia no las manejamos. Verifica siempre con tu placa o con el filtro viejo antes de comprar.</p>'
+        . (@disp ? '<p class="pp-eqdisp"><b>Equivalencias de esta referencia que tenemos disponibles en estas marcas:</b> ' . join(', ', map { esc($_->[0]) } @disp) . '. Toca la foto para ver el producto.</p>' : '')
         . '<table class="pp-ficha pp-eq"><tbody>' . join('', map { $fila->($_) } @a)
         . (@o ? '<tr class="pp-eqsep"><th colspan="2" scope="colgroup">Otras marcas (solo referencia)</th></tr>' . join('', map { $fila->($_) } @o) : '') . '</tbody></table>';
     } else {

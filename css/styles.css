@@ -641,3 +641,11 @@ a.cartbtn{text-decoration:none;display:inline-block}
 .desde-qr #v-registro .seo-faq{display:none}
 /* Sugerencias del buscador con la foto del producto a la izquierda (8-dic-2026) */
 .sug button{align-items:center}.sug button>span{flex:1;min-width:0}.sug .sgi{flex:0 0 56px;width:56px;height:56px;border-radius:10px;background:#fff;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}.sug .sgi img{width:100%;height:100%;object-fit:contain}.sug .sgi .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background-size:80% auto;background-repeat:no-repeat;background-position:center}.sug .sgi .ph[hidden]{display:none}.sug .sgi .ph svg{width:100%;height:100%}
+/* 9-dic-2026: equivalentes que tenemos, con foto, dentro de la tabla de equivalencias de la página de producto */
+.pp-eqdisp{background:var(--sky);border-radius:12px;padding:10px 14px;color:var(--navy)}
+.pp-eqps{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pp-eqp{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;text-decoration:none;color:var(--ink,#1b2433);max-width:340px;flex:1 1 240px}
+.pp-eqp:hover{border-color:var(--navy)}
+.pp-eqp img{width:64px;height:64px;object-fit:contain;border-radius:8px;background:#fff;flex:0 0 64px}
+.pp-eqp b{display:block;font-size:.85rem;line-height:1.25;color:var(--navy)}
+.pp-eqp small{display:block;color:var(--steel);font-size:.8rem;margin-top:2px}

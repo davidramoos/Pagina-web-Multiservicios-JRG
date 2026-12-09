@@ -256,3 +256,4 @@ Apps Script (Google) con acciones `buscar`, `kmpend`, `baja`, `ping` (GET) y `re
 - ~540 productos de `INV` no aparecen en ese listado del POS; se dejaron como estaban.
 - Buscador de la cabecera: cada sugerencia muestra la foto del producto a la izquierda (`.sgi`, js/utilidades.js); sin foto sale el logo o la ilustración.
 - `js/buscar.js` (8-dic-2026): si se escribe una referencia (p. ej. «OLP-047»), el producto que ES esa referencia sale primero; los que solo la mencionan o son equivalentes, después.
+- `js/equivalencias.js` (9-dic-2026): al buscar un código de otra marca (p. ej. «Donsson G1020»), el recuadro de equivalencias ya no repite las tarjetas de nuestros productos (salían dos veces): solo muestra la tabla y dice que abajo están los equivalentes.

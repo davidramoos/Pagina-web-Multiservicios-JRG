@@ -41,7 +41,10 @@ function productosDe(hubs,excl){const ids=new Set();hubs.forEach(h=>(HUBP[h]||[]
 const esc2=s=>typeof esc==='function'?esc(s):String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WA='https://wa.me/573181212695?text=';
 // Tabla marca por marca con los códigos equivalentes
-function tablaHTML(hubs,limite){const f=porMarca(hubs),lim=limite||10;
+// 9-dic-2026 (orden del dueño): UNA sola referencia por marca en la tabla. Se queda la que aparece en el nombre del producto
+// (o en lo que se buscó); si ninguna aparece, la más corta. Los demás códigos siguen sirviendo para BUSCAR (EQ_DATA no cambia).
+function unaPorMarca(f,txt){const t=norm(txt||'');return f.map(([b,cs])=>{const s=cs.slice().sort((x,y)=>x.length-y.length||(x<y?-1:1));const e=t?s.find(c=>{const n=norm(c);return n.length>=3&&t.includes(n)}):null;return[b,[e||s[0]]]})}
+function tablaHTML(hubs,limite,txt){const f=unaPorMarca(porMarca(hubs),txt),lim=limite||10;
  const fila=([b,cs])=>`<div class="eqr"><span>${cs.slice(0,lim).map(c=>`<code><i>${esc2(b)}</i> ${esc2(c)}</code>`).join(' ')}${cs.length>lim?` <em>+${cs.length-lim} más</em>`:''}</span></div>`;
  const a=f.filter(x=>NUESTRAS.includes(x[0])),o=f.filter(x=>!NUESTRAS.includes(x[0]));
  // Primero las marcas que vendemos y, aparte, las demás (solo para reconocer el código que trae el cliente)
@@ -51,7 +54,7 @@ function miniProd(p){return`<div class="eqp"><div><b>${esc2(p.n)}</b><small>${p.
 function abrir(id){build();const p=P[id];if(!p)return;const hubs=ROW[id]||[];const m=document.createElement('div');m.className='modal';document.body.append(m);const cerrar=()=>m.remove();
  let h=`<div class="tk eqm" role="dialog" aria-modal="true" aria-label="Equivalencias"><h3>Equivalencias</h3><p class="eqn"><b>${esc2(p.n)}</b></p>`;
  if(hubs.length){const otros=productosDe(hubs,id);
-  h+=`<p class="eqs">Estas referencias de otras marcas cumplen la misma función. Verifica siempre con tu placa o el filtro viejo antes de comprar.</p>${tablaHTML(hubs,14)}`;
+  h+=`<p class="eqs">Estas referencias de otras marcas cumplen la misma función. Verifica siempre con tu placa o el filtro viejo antes de comprar.</p>${tablaHTML(hubs,14,p.n)}`;
   h+=otros.length?`<h4 class="eqh">También tenemos en el local</h4>${otros.slice(0,10).map(miniProd).join('')}`:`<p class="eqs">No tenemos otra marca equivalente cargada en la tienda; pregúntanos por WhatsApp.</p>`}
  else h+=`<p class="eqs">Aún no tenemos publicado el cruce de esta referencia. Escríbenos y la verificamos contra el catálogo del fabricante.</p>`;
  h+=`<div class="cta" style="margin:16px 0 0"><a class="btn red" target="_blank" rel="noopener" href="${WA+encodeURIComponent('Hola Multiservicios JRG, quiero verificar la equivalencia del filtro: '+p.n)}">Consultar por WhatsApp</a><button class="chip" id="eqx">Cerrar</button></div></div>`;
@@ -67,7 +70,7 @@ function panel(){const q=(document.getElementById('pq')||{}).value||'';let el=do
  const prods=productosDe(hubs).slice(0,6);
  if(!el){el=document.createElement('div');el.id='eqres';document.getElementById('pgrid').before(el)}
  /* 9-dic-2026: los productos equivalentes ya salen en la lista de resultados de abajo (js/buscar.js los incluye); aquí no se repiten las tarjetas */
- el.innerHTML=`<h3>Equivalencias de “${esc2(q.trim())}”</h3><p>Referencias de otras marcas que cumplen la misma función:</p>${tablaHTML(hubs,10)}${prods.length?`<p><b>Abajo están los productos nuestros equivalentes.</b></p>`:`<p>No tenemos ese cruce cargado en la tienda todavía; <a class="lnk" target="_blank" rel="noopener" href="${WA+encodeURIComponent('Hola Multiservicios JRG, busco la equivalencia de '+q.trim())}">escríbenos por WhatsApp</a>.</p>`}`}
+ el.innerHTML=`<h3>Equivalencias de “${esc2(q.trim())}”</h3><p>Referencias de otras marcas que cumplen la misma función:</p>${tablaHTML(hubs,10,q)}${prods.length?`<p><b>Abajo están los productos nuestros equivalentes.</b></p>`:`<p>No tenemos ese cruce cargado en la tienda todavía; <a class="lnk" target="_blank" rel="noopener" href="${WA+encodeURIComponent('Hola Multiservicios JRG, busco la equivalencia de '+q.trim())}">escríbenos por WhatsApp</a>.</p>`}`}
 const pq=document.getElementById('pq');if(pq)pq.addEventListener('input',panel);
 const ss=window.shopSet;if(typeof ss==='function')window.shopSet=function(o){ss(o);panel()};
 const st=document.createElement('style');st.textContent='.eqb{margin-top:8px!important;background:#fff!important;color:var(--navy)!important;box-shadow:inset 0 0 0 2px var(--navy)}.prod .eqb+.btn{margin-top:8px}.eqm{max-width:560px;min-width:0;box-sizing:border-box}.eqn{margin:4px 0 8px;color:var(--navy)}.eqs{color:var(--steel);font-size:.92rem;margin:8px 0}.eqh{margin:14px 0 6px;color:var(--navy)}.eqt{border:2px solid var(--line);border-radius:14px;overflow:hidden}.eqr{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:8px 12px;border-bottom:1px solid var(--line)}.eqr:last-child{border:0}.eqr b{color:var(--navy)}.eqr code i{font-style:normal;color:var(--steel);font-weight:800;margin-right:2px}.eqr code{word-break:break-all;background:var(--sky);border-radius:6px;padding:1px 7px;font-weight:700;font-size:.9rem;display:inline-block;margin:2px 2px 2px 0}.eqr em{color:var(--steel);font-size:.85rem}.eqsep{background:var(--sky)}.eqsep em{font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:.75rem}.eqp{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.eqp small{display:block;color:var(--steel)}.eqp .btn{padding:8px 12px;margin:0}#eqres{background:var(--sky);border-radius:18px;padding:18px;margin:0 0 20px}#eqres h3{color:var(--navy);margin-bottom:4px}#eqres .eqt{background:#fff;margin:10px 0}#eqres .grid{margin-top:10px}';document.head.append(st);

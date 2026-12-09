@@ -410,6 +410,8 @@ for my $it (@PR) {
   my ($eqH, $eqLinea) = ('', '');
   if ($EQ_GRUPOS{$c}) {
     my @tab = eq_tabla(eq_hubs($n));
+    # 9-dic-2026: UNA sola referencia por marca (la que aparece en el nombre del producto; si no, la más corta). Igual que unaPorMarca() en js/equivalencias.js
+    { my $nn = eqnorm($n); for my $r (@tab) { my ($e) = grep { my $k = eqnorm($_); length($k) >= 3 && index($nn, $k) >= 0 } @{ $r->[1] }; $r->[1] = [ $e // $r->[1][0] ] } }
     if (@tab) {
       my %nos = map { $_ => 1 } @EQ_NUESTRAS;
       my $fila = sub { my ($b, $cs) = @{ $_[0] }; my $lim = 6; my @v = @$cs[0 .. ($#$cs < $lim - 1 ? $#$cs : $lim - 1)];

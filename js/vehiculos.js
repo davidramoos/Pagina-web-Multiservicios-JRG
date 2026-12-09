@@ -105,6 +105,17 @@ INV.forEach(r=>{if((r[0]==='ac'||r[0]==='am')&&/PRO-LEDUSA|H7 12V/i.test(r[3]))r
 // Si cambias el nombre de un producto en el inventario, hay que cambiarlo aquí también (si no, la foto se pierde). Si borras un producto, borra su línea.
 // Las rondas de abajo dicen de dónde salieron las fotos; las de "referencia" NO son la pieza exacta, hay que reemplazarlas cuando se tenga la foto real
 const FOTOS={
+// 8-dic-2026: fotos oficiales de su propia referencia (Partmo, Premium) y Mobil 1 0W20
+"PARTMO A-116SP ACEITE FLUJO COMPLETO GMC - CUMMINS - JOHN DEERE - DAEWOO - FREIGHTLINER R:1-1/2X12":"img/filtros/partmo-a116sp.webp",
+"PARTMO A-23 COMBUSTIBLE FREIGHTLINER - HINO - HITACHI - KAWASAKI - KENWORTH - KOMATSU R:1\"X14":"img/filtros/partmo-a23.webp",
+"PARTMO A-48MC COMBUSTIBLE VOLVO Y BOLINDER 60 ROSCA 1\"X12":"img/filtros/partmo-a48mc.webp",
+"PREMIUM OLP-047 ACEITE JEEP CHEROKEE - COMANDER - WRANGLER - DODGE RAM 3500 ROSCA 3/4X16":"img/filtros/premium-olp-047.webp",
+"PREMIUM OLP-090 ACEITE CHEVROLET TRAVERSE - TAHOE - FORD EDGE - F150 - EXPEDITION R:M22X1.5":"img/filtros/premium-olp-090.webp",
+"PREMIUM OLP-097 ACEITE AUDI Q3 - Q5 / VOLKSWAGEN AMAROK - CRAFTER - TRANSPORTER":"img/filtros/premium-olp-097.webp",
+"PREMIUM OLP-120 ACEITE DODGE DURANGO - JOURNEY - RAM 1500 / JEEP GRAND CHEROKEE - WRANGLER":"img/filtros/premium-olp-120.webp",
+"PREMIUM AIP-562 AIRE KIA SPORTAGE - GRAND SPORTAGE":"img/filtros/premium-aip-562.webp",
+"MOBIL 1 0W20 FULL SINTETICO CUARTO (GASOLINA E HIBRIDOS)":"img/aceites/mobil-1-0w20-cuarto.webp",
+
 // 8-dic-2026: filtros de aire nuevos del listado del POS (foto de referencia, no es la pieza exacta)
 "ZJ01-13-Z40 AIRE MAZDA 2 - 3 FLEXIBLE":"img/genericas/filtro-aire.webp",
 "HFY1109130DB AIRE HAFEI - ZHONGYI - RUIYI":"img/genericas/filtro-aire.webp",

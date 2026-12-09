@@ -86,6 +86,11 @@ function buscar(q){const raw=nz(q||'').trim();if(!raw)return{l:P.slice(),parcial
   // cuenta las palabras «de verdad» (marca, vehículo, referencia); las de tipo de producto solo ordenan (un filtro del Logan antes que unas pastillas del Logan)
   P.forEach(p=>{const k=ws.filter(w=>!tipo(w)&&(coincide(p,w)||(usadas.has(w)&&comp.has(p.id)))).length;if(k){n.set(p.id,k);if(k>best)best=k}});
   n.forEach((k,id)=>{if(k===best)sc.set(id,k*100+ws.filter(w=>tipo(w)&&coincide(P[id],w)).length*10+(P[id].st?5:0))})}
+ // 8-dic-2026: si se escribió una referencia («OLP-047», «AIP562»), el producto que ES esa referencia va primero; los que solo la mencionan, después
+ const cq=raw.replace(/[^a-z0-9]/g,'');
+ if(cq.length>=4&&/\d/.test(cq)&&/[a-z]/.test(cq))sc.forEach((v,id)=>{const ts=nz(P[id].n).split(/\s+/).filter(w=>!/^(premium|franig|partmo|elemfil|filtraire|oem|sakura|fleetguard|oem:)$/.test(w));
+  const c0=(ts[0]||'').replace(/[^a-z0-9]/g,''),cn=ts.join('').replace(/[^a-z0-9]/g,'');
+  if(c0===cq)sc.set(id,v+700);else if(cn.includes(cq))sc.set(id,v+300)});
  const l=[...sc.keys()].map(id=>P[id]).sort((a,b)=>sc.get(b.id)-sc.get(a.id)||a.id-b.id);
  return{l,parcial,veh:veh.map(v=>v.k+' '+v.m)}}
 window.JRGBuscar=buscar;

@@ -312,8 +312,8 @@ function registrar_(d) {
   const placa = normPlaca_(d.placa), cel = String(d.celular || '').replace(/\D/g, '');
   if (!RX_PLACA.test(placa)) return { ok: false, error: 'placa' };
   if (!/^3\d{9}$/.test(cel)) return { ok: false, error: 'celular' };
-  const kmN = parseInt(String(d.km == null ? '' : d.km).replace(/\D/g, ''), 10);
-  if (!(kmN >= 1000 && kmN <= 999999)) return { ok: false, error: 'km' };          // el kilometraje es obligatorio
+  const kmF = !!d.kmFecha, kmN = parseInt(String(d.km == null ? '' : d.km).replace(/\D/g, ''), 10);   // kmF: odómetro dañado → control POR FECHA (J = fecha del cambio)
+  if (!kmF && !(kmN >= 1000 && kmN <= 999999)) return { ok: false, error: 'km' };          // el kilometraje es obligatorio (salvo control por fecha)
   const vlT = String(d.valor == null ? '' : d.valor).replace(/\D/g, ''), valor = vlT ? parseInt(vlT, 10) : '';
   if (vlT && !(valor >= 1000 && valor <= 99999999)) return { ok: false, error: 'valor' };
   if (!d.acepta) return { ok: false, error: 'acepta' };   // el nombre es opcional
@@ -328,12 +328,12 @@ function registrar_(d) {
     const fsh = Utilities.parseDate(iso + ' 12:00', SpreadsheetApp.openById(SHEET_ID).getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');   // la fecha tal cual la escribió el cliente, sin correrse un día por la zona horaria de la hoja
     const mano = !!d.mano || /^MANO DE OBRA/i.test(String(d.aceite || ''));
     const r = escribirControl_({ placa: placa, tipo: safe_(d.tipo, 20), clase: String(d.clase || '').toLowerCase(), marca: safe_(d.marca, 40), modelo: safe_(d.modelo, 40), nombre: safe_(d.nombre, 80), cel: cel, correo: quiere ? mail : '',
-      aceite: mano ? 'MANO DE OBRA' : safe_(d.aceite, 60), fa: safe_(d.fa, 100), fi: safe_(d.fi, 100), fc: safe_(d.fc, 140), cant: mano ? '' : cant, f: fsh, iso: iso, km: kmN, valor: valor, mano: mano });
+      aceite: mano ? 'MANO DE OBRA' : safe_(d.aceite, 60), fa: safe_(d.fa, 100), fi: safe_(d.fi, 100), fc: safe_(d.fc, 140), cant: mano ? '' : cant, f: fsh, iso: iso, km: kmF ? Utilities.formatDate(f, 'America/Bogota', 'dd/MM/yy') : kmN, kmF: kmF, valor: valor, mano: mano });
     if (r.estado === 'duplicado') return { ok: true, duplicado: true };
     if (r.estado !== 'ok') return { ok: false, error: 'error' };
     CacheService.getScriptCache().remove('p_' + placa);
     marcarAviso_('registro', placa, r.fila);                // el panel del Excel lo ve en segundos y te lleva a la fila
-    avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + miles_(kmN) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.' + enlaceFila_(placa), botonesCorreo_(placa));
+    avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + (kmF ? 'POR FECHA (odómetro dañado)' : miles_(kmN)) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, nuevo: r.nuevo, promo: r.promo };
   } finally { lock.releaseLock(); }
 }
@@ -353,11 +353,13 @@ const NOTA_PROMO = 'PROMOCIÓN APLICADA', NOTA_MANO = 'NO CUENTA COMO CAMBIO';  
 function esMano_(r) { return RX_MANO.test(r[1]) || RX_NOCUENTA.test(r[4]); }   // fila de solo mano de obra (en B, o la observación en E)
 function vacia_(r) { return !r.some(x => String(x).trim() !== ''); }
 function filaPendKm_(bl) { for (let i = 0; i < bl.V.length; i++) if (/^PENDIENTE KM/i.test(String(bl.V[i][COL_WEB - 1]).trim())) return bl.fila0 + i; return 0; }
-function filaLibre_(bl) {                                // fila donde escribir algo nuevo del bloque: el primer hueco libre después del último dato (se escribe «sobre el espacio que ya tenía»); si no queda hueco, inserta una fila
-  let ult = 0; bl.V.forEach((r, i) => { if (!vacia_(r)) ult = i; });
+function filaLibre_(bl) {                                // fila donde escribir algo nuevo del bloque: JUSTO DEBAJO del último cambio (columnas B..L)
+  // 9-dic-2026: se mira solo B..L. Antes contaba también la columna A («CEL …», «CORREO …») y el cambio nuevo podía quedar
+  // una o dos filas más abajo, dejando un salto entre cambios. La columna A no se escribe (se usan B..L de esa fila).
+  let ult = -1; bl.V.forEach((r, i) => { if (r.slice(1).some(x => String(x).trim() !== '')) ult = i; });
   const i = ult + 1;
   if (i < bl.V.length - 1) return bl.fila0 + i;          // queda al menos una fila vacía antes del siguiente vehículo
-  bl.sh.insertRowAfter(bl.fila0 + ult); return bl.fila0 + ult + 1;
+  bl.sh.insertRowAfter(bl.fila0 + Math.max(0, i - 1)); return bl.fila0 + i;
 }
 function ponerCel_(placa, cel, nombre) {                 // escribe el celular que falta en la fila «CEL …» del bloque. Devuelve 'puesto' | 'igual' | 'distinto' | 'no'
   const bl = bloque_(placa); if (!bl) return 'no';
@@ -397,7 +399,20 @@ function colsPromo_(o) {                                  // cada cuántos cambi
    camiones) y vuelve a empezar en 1, igual que la tarjeta de papel (así la lleva el dueño: …5, 6 (mitad), 1, 2, 3).
    Cuando el registro viene de la página se sabe la clase; si el dueño escribe a mano, el límite sale del historial del
    vehículo (si ya llegó a 7 → 7; si ya pasó de 6 a 1 → 6) y, si no hay historial, del nombre (camioneta/camión → 7). */
-const RX_CAMIONETA = /CAMION|CAMIONETA|VOLQUETA|FOTON|NHR|NKR|NPR|NQR|LUV|DMAX|D-MAX|HILUX|FRONTIER|RANGER|L200|BT-?50|TFR|KODIAC|FORD 600|CAMPERO|SPORTAGE|TUCSON|DUSTER|PICKUP|BRONCO|FORTUNER|PRADO|TRACKER|CAPTIVA|SORENTO|RAV ?4|X-?TRAIL|EXPLORER|ECOSPORT/i;
+// 9-dic-2026: se agregaron los camiones y camionetas que faltaban (p. ej. «JMC CHR LCM-755» tomaba la promoción en el 6.º cambio y es camión: va en el 7.º)
+const RX_CAMIONETA = new RegExp('(^|[^A-Z0-9])(?:' + [
+  'CAMION', 'CAMIONETA', 'VOLQUETA', 'BUSETA', 'BUS', 'MICROBUS', 'FURGON', 'TRACTOCAMION', 'CAMPERO', 'PICK ?-?UP', 'DOBLE CABINA',
+  'FOTON', 'JMC', 'JAC', 'HINO', 'DUTRO', 'FAW', 'SINOTRUK', 'HOWO', 'KENWORTH', 'FREIGHTLINER', 'INTERNATIONAL', 'MACK', 'SCANIA', 'AGRALE', 'IVECO', 'DAILY',
+  'NHR', 'NKR', 'NPR', 'NQR', 'NLR', 'NMR', 'NPS', 'NNR', 'FRR', 'FSR', 'FTR', 'FVR', 'FVZ', 'CHR', 'LV ?150', 'KODIA[CK]', 'REWARD', 'CANTER', 'FUSO', 'CABSTAR', 'CONDOR',
+  'HD ?\\d{2,3}', 'COUNTY', 'MIGHTY', 'PORTER', 'H-?100', 'H-?1', 'STAREX', 'BESTA', 'PREGIO', 'K ?2[57]00', 'K ?3000', 'DYNA', 'COASTER', 'HIACE', 'URVAN', 'SPRINTER', 'ATEGO', 'ACCELO', 'ACTROS',
+  'CARGO', 'F-?\\d{3,4}', 'FORD 600', 'DELIVERY', 'WORKER', 'CONSTELLATION', 'CRAFTER', 'TRANSIT', 'MASTER', 'TRAFIC', 'DUCATO', 'BOXER', 'JUMPER', 'EXPERT', 'TOWNER', 'COMBI', 'TOPIC',
+  'LUV', 'D-?MAX', 'DIMAX', 'TFR', 'HILUX', 'FRONTIER', 'NAVARA', 'NP ?300', 'D2[12]', 'RANGER', 'L200', 'L300', 'BT-?50', 'B ?1600', 'B ?1800', 'B ?2000', 'B ?2200', 'B ?2500', 'B ?2600', 'B ?2900',
+  'AMAROK', 'SAVEIRO', 'STRADA', 'OROCH', 'ALASKAN', 'LANDTREK', 'TUNLAND', 'WINGLE', 'S-?10', 'COLORADO', 'SILVERADO', 'CHEYENNE', 'RAM', 'TACOMA', 'TUNDRA', 'MONTANA', 'COURIER', 'MAVERICK',
+  'SPORTAGE', 'TUCSON', 'SANTA ?FE', 'SORENTO', 'MOHAVE', 'DUSTER', 'CAPTUR', 'KOLEOS', 'BRONCO', 'FORTUNER', 'PRADO', 'LAND ?CRUISER', 'MACHITO', '4RUNNER', 'FJ', 'RAV ?4', 'TRACKER', 'CAPTIVA', 'EQUINOX',
+  'BLAZER', 'TRAILBLAZER', 'TAHOE', 'SUBURBAN', 'TROOPER', 'RODEO', 'GRAND ?VITARA', 'VITARA', 'SAMURAI', 'JIMNY', 'X-?TRAIL', 'PATHFINDER', 'PATROL', 'TERRANO', 'MURANO', 'QASHQAI', 'KICKS',
+  'EXPLORER', 'EXPEDITION', 'ESCAPE', 'EDGE', 'ECOSPORT', 'TERRITORY', 'MONTERO', 'PAJERO', 'NATIVA', 'OUTLANDER', 'GALLOPER', 'TERRACAN', 'CRETA', 'KONA', 'SELTOS', 'CR-?V', 'HR-?V', 'PILOT',
+  'CHEROKEE', 'WRANGLER', 'RENEGADE', 'COMPASS', 'WILLYS', 'JOURNEY', 'DURANGO', 'TIGUAN', 'TOUAREG', 'T-?CROSS', 'TAOS', 'FORESTER', 'OUTBACK', 'TIGGO', 'CX-?\\d{1,2}', 'TRIBUTE', 'REXTON', 'MUSSO', 'ACTYON', 'KORANDO', 'HAVAL', 'HOVER', 'TERIOS', 'FEROZA'
+].join('|') + ')(?![A-Z0-9])', 'i');
 const RX_MOTO_T = /PULSAR|AKT|YAMAHA|HONDA CB|MOTO|BOXER|APACHE|\bFZ\b|NMAX|GIXXER|DOMINAR/i;
 function limiteBloque_(titulo, Is) {                       // 6, 7 o 0 (motos: sin promoción, solo se cuenta)
   if (RX_MOTO_T.test(String(titulo || ''))) return 0;
@@ -438,6 +453,7 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
       sh.getRange(fila, 1, nf, COL_WEB).setBackground(verde); sh.getRange(fila, 1, nf, 1).setNumberFormat('@');
       sh.getRange(fila, 1, 1, COL_WEB).setValues([[titulo, o.aceite || '', mano ? '' : o.fa || '', mano ? '' : o.fi || '', mano ? NOTA_MANO : o.fc || '', o.cant === '' ? '' : Number(o.cant), '', o.valor === '' ? '' : o.valor, mano ? '' : 1, o.km, kv, MARCA_WEB + (mano ? ' · MANO DE OBRA (no cuenta como cambio)' : '')]]);
       sh.getRange(fila, 7).setValue(o.f).setNumberFormat('dd/MM/yy'); if (o.cant !== '') sh.getRange(fila, 6).setNumberFormat('# ?/?');
+      if (o.kmF) sh.getRange(fila, 10).setValue(o.f).setNumberFormat('dd/MM/yy');   // control por fecha: J = fecha del cambio
       sh.getRange(fila + 1, 1).setValue('CEL ' + o.cel + (o.nombre ? ' - ' + o.nombre : ''));
       if (o.correo) sh.getRange(fila + 2, 1).setValue('CORREO ' + o.correo);
       _COLA = null; _BLQ = {}; return { estado: 'ok', nuevo: true, promo: false, valor: o.valor, fila: fila };
@@ -452,11 +468,12 @@ function escribirControl_(o) {                           // {estado:'ok'|'duplic
     const cols = colsPromo_(o), total = siguienteTotal_(ultI || (cols > 0 ? n % cols : n), cols);   // cuenta de la tarjeta: después del cambio de la promoción vuelve a 1
     const promo = !mano && o.valor !== '' && cols > 0 && total === cols, valor = promo ? Math.round(o.valor / 2) : o.valor;
     let fila = filaPendKm_(bl) || filaLibre_(bl);           // si había un km pendiente de esta placa, el cambio se escribe sobre esa fila
-    const rg = sh.getRange(fila, 1, 1, COL_WEB); rg.clearContent(); rg.setBackground(verde);
+    const rg = sh.getRange(fila, 2, 1, COL_WEB - 1); rg.clearContent(); rg.setBackground(verde);   // 9-dic-2026: solo B..L (en A puede estar «CEL …» o «CORREO …»)
     const k = mano ? '' : autoK_(o.km, o.aceite || aceiteBl), kv = k === '' ? '' : (esKm_(o.km) ? Number(k) : k);
-    rg.setValues([['', o.aceite || '', mano ? '' : o.fa || '', mano ? '' : o.fi || '', mano ? NOTA_MANO : promo ? (o.fc ? o.fc + ' · ' : '') + NOTA_PROMO : o.fc || '', o.cant === '' ? '' : Number(o.cant), '', valor === '' ? '' : valor, mano ? '' : total, o.km, kv,
+    rg.setValues([[o.aceite || '', mano ? '' : o.fa || '', mano ? '' : o.fi || '', mano ? NOTA_MANO : promo ? (o.fc ? o.fc + ' · ' : '') + NOTA_PROMO : o.fc || '', o.cant === '' ? '' : Number(o.cant), '', valor === '' ? '' : valor, mano ? '' : total, o.km, kv,
       MARCA_WEB + (distinto ? ' · CEL DIFERENTE' : '') + (mano ? ' · MANO DE OBRA (no cuenta como cambio)' : '') + (promo ? ' · PROMO 50 %' : '')]]);
     sh.getRange(fila, 7).setValue(o.f).setNumberFormat('dd/MM/yy'); if (o.cant !== '') sh.getRange(fila, 6).setNumberFormat('# ?/?');
+    if (o.kmF) sh.getRange(fila, 10).setValue(o.f).setNumberFormat('dd/MM/yy');
     if (promo) sh.getRange(fila, 5).setBackground('#e06666').setFontColor('#ffffff').setFontWeight('bold');   // celda roja «PROMOCIÓN APLICADA»
     _COLA = null; _BLQ = {};
     if (!celCtl) ponerCel_(o.placa, o.cel, o.nombre);        // «a clientes que no hayan registrado el celular»: queda como dato faltante ya registrado
@@ -828,7 +845,7 @@ function instalarConfirmacion() {                         // se ejecuta UNA vez 
   console.log('Activadores instalados: confirmación (al editar) y panel de pendientes (al abrir)');
 }
 function onOpen() {
-  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addItem('Autorizar el panel en esta cuenta (solo la primera vez)', 'autorizarPanel').addSeparator().addItem('Panel: mostrarlo SOLO cuando llegue algo', 'modoPanelAviso').addItem('Panel: mostrarlo siempre', 'modoPanelSiempre').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addItem('Ordenar los cambios de cada vehículo por fecha', 'ordenarCambios').addToUi(); } catch (err) { console.error(err); }
+  try { SpreadsheetApp.getUi().createMenu('JRG').addItem('Ver pendientes de la página (kilometrajes y registros)', 'panelPendientes').addItem('Ir al siguiente pendiente', 'irAlPendiente').addItem('Autorizar el panel en esta cuenta (solo la primera vez)', 'autorizarPanel').addSeparator().addItem('Panel: mostrarlo SOLO cuando llegue algo', 'modoPanelAviso').addItem('Panel: mostrarlo siempre', 'modoPanelSiempre').addSeparator().addItem('Calcular próximo cambio y total de cambios', 'actualizarProximoKm').addItem('Ordenar los cambios de cada vehículo por fecha', 'ordenarCambios').addItem('Organizar: cambios en orden y sin filas vacías entre ellos', 'organizarControl').addToUi(); } catch (err) { console.error(err); }
 }
 
 function quitarAmarillo_(sh, filaTitulo) {                // quita el amarillo de las filas ya confirmadas del bloque que empieza en filaTitulo
@@ -865,7 +882,7 @@ function pendientesWeb() {                                 // lista de lo que es
     const fila = r.getRow(), l = String(r.getDisplayValue()).trim(), i0 = Math.max(2, fila - 60);
     const A = sh.getRange(i0, 1, fila - i0 + 1, 1).getDisplayValues(); let titulo = '';
     for (let i = A.length - 1; i >= 0; i--) { const a = String(A[i][0]).trim(); if (a && !esCel_(a)) { titulo = a; break; } }
-    const km = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2}\/\d{2}\/\d{2}))?/i.exec(l);
+    const km = /^PENDIENTE KM\s+([\d.]+|POR FECHA)\s*(?:·\s*(\d{2}\/\d{2}\/\d{2}))?/i.exec(l);
     out.push({ fila: fila, tipo: km ? 'km' : 'registro', placa: extraerPlaca_(titulo) || '', vehiculo: titulo, km: km ? km[1] : '', fecha: km && km[2] ? km[2] : '', marca: l });
   });
   out.sort((a, b) => b.fila - a.fila);                                           // los bloques nuevos van al final de la hoja: así salen primero
@@ -879,7 +896,7 @@ function detallePend_(sh, p) {
   for (let i = V.length - 1; i >= 0; i--) { const a = String(V[i][0]).trim(); if (a && !esCel_(a)) { tit = i; break; } }
   for (let i = Math.max(0, tit); i < V.length; i++) { const a = String(V[i][0]).trim(); if (esCel_(a)) { cel = a.replace(/^\D+/, ''); break; } }
   const t = (k, v) => { v = String(v || '').trim(); if (v) d.push(k + ': ' + v); };
-  if (p.tipo === 'km') { t('Kilometraje informado', p.km + ' km'); t('Enviado el', p.fecha); }
+  if (p.tipo === 'km') { t('Kilometraje informado', /FECHA/i.test(p.km) ? 'Control por fecha (odómetro dañado)' : p.km + ' km'); t('Enviado el', p.fecha); }
   else { t('Aceite', r[1]); t('Cantidad', r[5]); t('Filtro de aire', r[2]); t('Filtro de aceite', r[3]); t('Filtro de combustible', r[4]); t('Fecha', r[6]); t('Valor', r[7]); t('Kilometraje', r[9]); t('Próximo cambio', r[10]); }
   t('Celular', cel); if (/DIFERENTE/i.test(p.marca)) d.push('⚠ El celular no coincide con el que ya estaba en la hoja');
   return d;
@@ -905,7 +922,7 @@ function irAlPendiente() {                                 // menú JRG > Ir al 
   const p = pendientesWeb(), ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!p.length) { ss.toast('No hay kilometrajes ni registros pendientes', 'JRG', 5); return; }
   irAFila(p[0].fila);
-  ss.toast((p[0].tipo === 'km' ? 'Kilometraje ' + p[0].km + ' km' : 'Registro nuevo') + ' · ' + (p[0].placa || p[0].vehiculo) + (p.length > 1 ? ' (quedan ' + p.length + ')' : ''), 'JRG', 8);
+  ss.toast((p[0].tipo === 'km' ? (/FECHA/i.test(p[0].km) ? 'Visita (control por fecha)' : 'Kilometraje ' + p[0].km + ' km') : 'Registro nuevo') + ' · ' + (p[0].placa || p[0].vehiculo) + (p.length > 1 ? ' (quedan ' + p.length + ')' : ''), 'JRG', 8);
 }
 function toast_(msg, seg) { try { const a = SpreadsheetApp.getActive(); if (a) a.toast(msg, 'JRG', seg || 5); } catch (err) { } }   // en la página web / el correo no hay hoja abierta: no hace nada
 function aceptarPendiente(fila, aceptar) {                 // botones «Aceptar» / «Descartar» / «Rechazar» del panel
@@ -972,7 +989,7 @@ function paginaResp_(p) {                                  // GET ?action=resp: 
   const marca = f >= 2 ? String(sh.getRange(f, COL_WEB).getDisplayValue()).trim() : '';
   if (!/^PENDIENTE/i.test(marca) || placaDeFila_(sh, f) !== placa || firma_(f, placa, marca, a) !== String(p.t || ''))
     return pagina_('Este aviso ya fue atendido o cambió en el Excel (' + escH_(placa) + '). Revísalo en CONTROL 2026.');
-  const km = /^PENDIENTE KM\s+([\d.]+)/i.exec(marca), que = km ? 'el kilometraje ' + km[1] + ' km' : 'el registro';
+  const km = /^PENDIENTE KM\s+([\d.]+|POR FECHA)/i.exec(marca), que = km ? (/FECHA/i.test(km[1]) ? 'la visita (control por fecha)' : 'el kilometraje ' + km[1] + ' km') : 'el registro';
   const html = '<!doctype html><html><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial,sans-serif;text-align:center;padding:40px 20px;color:#0A2A66">' +
     '<h2>' + NOMBRE_NEGOCIO + '</h2><p style="font-size:1.15rem">¿' + (a ? 'Aceptar' : 'Rechazar') + ' ' + que + ' de la placa <b>' + escH_(placa) + '</b>?</p>' +
     '<button id="b" style="font-size:1.1rem;padding:14px 28px;border:0;border-radius:10px;color:#fff;background:' + (a ? '#1e8e3e' : '#b3261e') + '">Sí, ' + (a ? 'aceptar' : 'rechazar') + '</button><p id="m" style="font-size:1.1rem;margin-top:18px"></p>' +
@@ -1110,7 +1127,7 @@ function pintar(L){ok();
   '<div class="d">'+esc((p.det||[]).join('\\n'))+'</div>'+
   '<div class="bt"><button class="ok" onclick="resp('+p.fila+',true)">ACEPTAR</button><button class="no" onclick="resp('+p.fila+',false,\\''+p.tipo+'\\')">RECHAZAR</button><button onclick="ir('+p.fila+')">Ir a la fila</button></div></div>'}).join('');
  if(nuevos.length){var p=nuevos[0];bip();var av=document.getElementById('av');av.style.display='block';
-  avK=clave(p);av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?p.km+' km':'registro')+(WEB?' — toca aquí para ir a la placa':'');av.onclick=function(){ir(p.fila)};av.style.cursor='pointer';
+  avK=clave(p);av.textContent='¡Nuevo! '+(p.placa||'')+' · '+(p.tipo==='km'?(/FECHA/i.test(p.km)?'por fecha':p.km+' km'):'registro')+(WEB?' — toca aquí para ir a la placa':'');av.onclick=function(){ir(p.fila)};av.style.cursor='pointer';
   if(document.getElementById('auto').checked)ir(p.fila)}
 }
 function cargar(){llamar('pendientesWeb',[],pintar,fallo)}
@@ -1146,9 +1163,9 @@ const HOJA_KM = 'KM WEB';                            // ya no se crea ni se usa 
    Si el vehículo no tenía celular en la hoja, el que el cliente escribe queda en la fila «CEL …»; el correo (opcional) queda en la fila de abajo. */
 function registrarKm_(d) {
   if (d.web) return { ok: true };                        // campo trampa de bots
-  const placa = normPlaca_(d.placa), km = parseInt(String(d.km || '').replace(/\D/g, ''), 10);
+  const placa = normPlaca_(d.placa), kmF = !!d.kmFecha, km = parseInt(String(d.km || '').replace(/\D/g, ''), 10);   // kmF: odómetro dañado → control por fecha
   if (!RX_PLACA.test(placa)) return { ok: false, error: 'placa' };
-  if (!km || km < 100 || km > 999999) return { ok: false, error: 'km' };
+  if (!kmF && (!km || km < 100 || km > 999999)) return { ok: false, error: 'km' };
   if (limite_()) return { ok: false, error: 'ocupado' };
   const cache = CacheService.getScriptCache(), key = 'km_' + placa, n = +(cache.get(key) || 0);
   if (n >= 5) return { ok: false, error: 'ocupado' };    // máximo 5 envíos por placa y por hora
@@ -1162,20 +1179,20 @@ function registrarKm_(d) {
     if (/^3\d{9}$/.test(cel)) celRes = ponerCel_(placa, cel, '');                       // 'puesto' = faltaba y se registró; 'igual'; 'distinto' (no se toca)
     if (d.acepta && validarCorreo_(mail) && (celRes === 'puesto' || celRes === 'igual')) ponerCorreo_(placa, mail);
     bl = bloque_(placa);
-    const hoy = Utilities.formatDate(new Date(), 'America/Bogota', 'dd/MM/yy'), marca = 'PENDIENTE KM ' + miles_(km) + ' · ' + hoy;
-    const fila = filaPendKm_(bl) || filaLibre_(bl), rg = bl.sh.getRange(fila, 1, 1, COL_WEB);
+    const hoy = Utilities.formatDate(new Date(), 'America/Bogota', 'dd/MM/yy'), marca = 'PENDIENTE KM ' + (kmF ? 'POR FECHA' : miles_(km)) + ' · ' + hoy;
+    const fila = filaPendKm_(bl) || filaLibre_(bl), rg = bl.sh.getRange(fila, 2, 1, COL_WEB - 1);   // solo B..L
     if (!filaPendKm_(bl)) { rg.clearContent(); }
     rg.setBackground('#fff2cc'); bl.sh.getRange(fila, COL_WEB).setValue(marca);
     _COLA = null; _BLQ = {}; cache.remove('p_' + placa);
     marcarAviso_('km', placa, fila);                        // el panel del Excel lo ve en segundos y te lleva a la fila
-    avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + '\nKilometraje informado: ' + miles_(km) + ' km' + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa), botonesCorreo_(placa));
+    avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + (kmF ? '\nControl POR FECHA (odómetro dañado): vino hoy ' + hoy : '\nKilometraje informado: ' + miles_(km) + ' km') + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, celular: celRes };
   } finally { lock.releaseLock(); }
 }
 function kmpDe_(placa) {                                  // igual que kmPendiente_ pero con los bloques ya leídos en esta consulta
   const B = bloquesV_(placa), b = B.length ? B[B.length - 1] : null; if (!b) return { ok: true, km: null };
   for (let i = b.V.length - 1; i >= 0; i--) {
-    const m = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2})\/(\d{2})\/(\d{2}))?/i.exec(String(b.V[i][COL_WEB - 1]).trim());
+    const m = /^PENDIENTE KM\s+([\d.]+|POR FECHA)\s*(?:·\s*(\d{2})\/(\d{2})\/(\d{2}))?/i.exec(String(b.V[i][COL_WEB - 1]).trim());
     if (m) return { ok: true, km: parseInt(m[1].replace(/\./g, ''), 10) || null, f: m[2] ? '20' + m[4] + '-' + m[3] + '-' + m[2] : '' };
   }
   return { ok: true, km: null };
@@ -1186,7 +1203,7 @@ function kmPendiente_(placaRaw) {                        // último km PENDIENTE
   if (limite_()) return { ok: false, error: 'ocupado' };
   const bl = bloque_(placa); if (!bl) return { ok: true, km: null };
   for (let i = bl.V.length - 1; i >= 0; i--) {
-    const m = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2})\/(\d{2})\/(\d{2}))?/i.exec(String(bl.V[i][COL_WEB - 1]).trim());
+    const m = /^PENDIENTE KM\s+([\d.]+|POR FECHA)\s*(?:·\s*(\d{2})\/(\d{2})\/(\d{2}))?/i.exec(String(bl.V[i][COL_WEB - 1]).trim());
     if (m) return { ok: true, km: parseInt(m[1].replace(/\./g, ''), 10) || null, f: m[2] ? '20' + m[4] + '-' + m[3] + '-' + m[2] : '' };
   }
   return { ok: true, km: null };
@@ -1196,14 +1213,16 @@ function confirmarKm_(sh, r, viejo, nuevo) {             // el dueño escribió 
   const rg = sh.getRange(r, 1, 1, COL_WEB);
   if (/^\s*NO\b/i.test(nuevo)) { rg.setBackground(null); sh.getRange(r, COL_WEB).clearContent(); toast_('Kilometraje descartado', 4); return true; }
   if (!/^\s*(S[IÍ]|SI|OK|YES|S)\s*$/i.test(nuevo)) { sh.getRange(r, COL_WEB).setValue(viejo); toast_('Escribe SÍ para agregar el kilometraje o NO para descartarlo', 6); return true; }
-  const m = /^PENDIENTE KM\s+([\d.]+)\s*(?:·\s*(\d{2}\/\d{2}\/\d{2}))?/i.exec(viejo), kmN = m ? parseInt(m[1].replace(/\./g, ''), 10) : 0;
-  if (!kmN) { sh.getRange(r, COL_WEB).setValue(viejo); toast_('No pude leer el kilometraje de esa celda', 6); return true; }
+  const m = /^PENDIENTE KM\s+([\d.]+|POR FECHA)\s*(?:·\s*(\d{2}\/\d{2}\/\d{2}))?/i.exec(viejo), porF = !!(m && /POR FECHA/i.test(m[1])), kmN = m && !porF ? parseInt(m[1].replace(/\./g, ''), 10) : 0;
+  if (!kmN && !porF) { sh.getRange(r, COL_WEB).setValue(viejo); toast_('No pude leer el kilometraje de esa celda', 6); return true; }
   const V = rg.getDisplayValues()[0]; let aceite = '';
   const ini = Math.max(2, r - 60), B = sh.getRange(ini, 1, r - ini + 1, 2).getDisplayValues();
   for (let i = B.length - 1; i >= 0; i--) { if (String(B[i][1]).trim() && !RX_MANO.test(B[i][1])) { aceite = String(B[i][1]).trim(); break; } const a = String(B[i][0]).trim(); if (a && !esCel_(a)) break; }
-  sh.getRange(r, 10).setValue(kmN);                                                      // J = KM ACTUAL
+  const fJ = porF ? ((m[2] && parseFecha_(m[2])) || new Date()) : null;
+  if (porF) sh.getRange(r, 10).setValue(fJ).setNumberFormat('dd/MM/yy'); else sh.getRange(r, 10).setValue(kmN);   // J = KM ACTUAL (o la fecha, si el control es por fecha)
   if (!String(V[6]).trim()) { const f = m && m[2] ? parseFecha_(m[2]) : new Date(); sh.getRange(r, 7).setValue(f || new Date()).setNumberFormat('dd/MM/yy'); }   // G = fecha en que el cliente lo informó
-  const k = autoK_(kmN, aceite); if (k !== '' && !String(V[10]).trim()) sh.getRange(r, 11).setValue(Number(k));   // K = próximo cambio según el último aceite del vehículo (se recalcula al escribir el aceite nuevo)
+  const k = porF ? autoK_(Utilities.formatDate(fJ, 'America/Bogota', 'dd/MM/yy'), aceite) : autoK_(kmN, aceite);
+  if (k !== '' && !String(V[10]).trim()) sh.getRange(r, 11).setValue(porF ? k : Number(k));   // K = próximo cambio según el último aceite del vehículo (se recalcula al escribir el aceite nuevo)
   let msg = '', promoE = false;
   if (!String(V[8]).trim() && !esMano_(V)) {                                             // I = TOTAL CAMBIOS: sigue la cuenta de la tarjeta y vuelve a 1 después del cambio de la promoción
     const cy = cicloHasta_(sh, r), lim = limiteBloque_(cy.tit, cy.Is), tot = siguienteTotal_(cy.ult, lim);
@@ -1213,7 +1232,7 @@ function confirmarKm_(sh, r, viejo, nuevo) {             // el dueño escribió 
   }
   sh.getRange(r, COL_WEB).clearContent(); rg.setBackground(null);
   if (promoE) sh.getRange(r, 5).setValue(NOTA_PROMO).setBackground('#e06666').setFontColor('#ffffff').setFontWeight('bold');   // celda roja «PROMOCIÓN APLICADA», como en los registros de la página
-  toast_('Kilometraje agregado: ' + miles_(kmN) + ' km' + msg, 6);
+  toast_((porF ? 'Visita agregada (control por fecha)' : 'Kilometraje agregado: ' + miles_(kmN) + ' km') + msg, 6);
   return true;
 }
 
@@ -1491,6 +1510,94 @@ function ordenCambios_(simular) {
   console.log(JSON.stringify(res, null, 1));
   return res;
 }
+
+/* ---------- Organizar CONTROL 2026: cambios en orden y SIN saltos (9-dic-2026, orden del dueño) ----------
+   Igual que ordenarCambios() (ordena por fecha las filas con fecha, columnas B..L, la A no se mueve), y además junta los
+   cambios: si entre dos cambios del mismo vehículo quedó una fila vacía (B..L sin nada), los de abajo suben para que queden
+   seguidos, empezando en la fila donde estaba el primer cambio del vehículo. Las filas sin fecha que tienen algo (p. ej. un
+   filtro escrito en dos renglones) no se ordenan: suben con su posición. Si un vehículo tiene filas sin fecha, solo se juntan
+   los saltos (no se ordena por fecha). No toca vehículos con algo PENDIENTE de la página.
+   simularOrganizar() solo cuenta; organizarControl() hace primero una copia («RESPALDO ORGANIZAR …») y sigue donde iba
+   si se acaba el tiempo de Google (volver a ejecutarla hasta que diga «listo»). */
+function simularOrganizar() { return organizar_(true); }
+function organizarControl() { return organizar_(false); }
+function organizar_(simular) {
+  const ss = SpreadsheetApp.openById(SHEET_ID), sh = ss.getSheetByName(HOJA_CONTROL), t0 = Date.now();
+  const n = sh.getLastRow() - 1, D = sh.getRange(2, 1, n, COL_WEB).getDisplayValues();
+  const P = PropertiesService.getScriptProperties(), desde = simular ? 0 : Number(P.getProperty('ORGANIZAR_DESDE') || 0);
+  if (!simular && !desde) { sh.copyTo(ss).setName('RESPALDO ORGANIZAR ' + Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd HH.mm')); ss.setActiveSheet(sh); }
+  const bloques = []; let cur = null;
+  for (let i = 0; i < n; i++) { const a = String(D[i][0]).trim(); if (a && !esCel_(a)) { cur = { i0: i, i1: i }; bloques.push(cur); } else if (cur) cur.i1 = i; }
+  const tiene = i => D[i].slice(1).some(x => String(x).trim() !== '');
+  let tocados = 0, saltos = 0, ordenados = 0, filasMov = 0, saltados = 0, tmp = null; const ej = [];
+  for (const bl of bloques) {
+    const fila0 = bl.i0 + 2;
+    if (!simular && fila0 < desde) continue;
+    if (!simular && Date.now() - t0 > 300000) { P.setProperty('ORGANIZAR_DESDE', String(fila0)); console.log('Falta: vuelve a ejecutar organizarControl() (sigue en la fila ' + fila0 + ')'); return { sigue: fila0, tocados: tocados }; }
+    const filas = []; for (let i = bl.i0; i <= bl.i1; i++) filas.push(i);
+    if (filas.some(i => /PENDIENTE/i.test(String(D[i][COL_WEB - 1])))) { saltados++; continue; }
+    const dat = filas.filter(tiene); if (dat.length < 2) continue;
+    // 1) orden por fecha (solo si todas las filas con datos tienen una fecha que se entiende)
+    let seq = dat.slice(); const nums = dat.map(i => fechaNum_(D[i][6]));
+    if (nums.every(x => x)) seq = dat.map((i, k) => ({ i: i, f: nums[k], k: k })).sort((x, y) => x.f - y.f || x.k - y.k).map(o => o.i);
+    const ord = seq.some((i, k) => i !== dat[k]), hueco = dat[dat.length - 1] - dat[0] + 1 !== dat.length;
+    if (!ord && !hueco) continue;
+    tocados++; if (ord) ordenados++; if (hueco) saltos++;
+    const dst = seq.map((src, k) => dat[0] + k);              // los cambios quedan seguidos desde la fila del primero
+    // aceite: B vacío = «el mismo de arriba». Si al mover una fila cambiara lo que hereda, se le escribe el suyo
+    const efect = {}; let ac = ''; for (const i of filas) { const b = String(D[i][1]).trim(); if (b) ac = b; efect[i] = ac; }
+    const escribirB = {}; ac = '';
+    for (let i = bl.i0; i < dat[0]; i++) { const b = String(D[i][1]).trim(); if (b) ac = b; }
+    seq.forEach((src, k) => { const b = String(D[src][1]).trim(); if (!b && efect[src] && efect[src] !== ac) escribirB[dst[k]] = efect[src]; ac = b || escribirB[dst[k]] || ac; });
+    seq.forEach((src, k) => { if (src !== dst[k]) filasMov++; });
+    if (ej.length < 12) ej.push(fila0 + ' ' + String(D[bl.i0][0]).trim() + (ord ? ' [orden]' : '') + (hueco ? ' [saltos]' : ''));
+    if (simular) continue;
+    if (!tmp) { tmp = ss.getSheetByName('TMP ORGANIZAR') || ss.insertSheet('TMP ORGANIZAR'); tmp.hideSheet(); }
+    const nfil = bl.i1 - bl.i0 + 1;
+    tmp.clear(); sh.getRange(fila0, 2, nfil, COL_WEB - 1).copyTo(tmp.getRange(1, 1));   // B..L del vehículo, con formato
+    seq.forEach((src, k) => { if (src !== dst[k]) tmp.getRange(src - bl.i0 + 1, 1, 1, COL_WEB - 1).copyTo(sh.getRange(dst[k] + 2, 2, 1, COL_WEB - 1)); });
+    const finDst = dat[0] + seq.length;                        // filas que quedan vacías debajo de los cambios
+    for (const i of dat) if (i >= finDst) { const r = sh.getRange(i + 2, 2, 1, COL_WEB - 1); r.clearContent(); r.setBackground(null); r.setFontColor(null); r.setFontWeight(null); r.clearNote(); }
+    Object.keys(escribirB).forEach(i => sh.getRange(+i + 2, 2).setValue(escribirB[i]));
+  }
+  if (!simular) { P.deleteProperty('ORGANIZAR_DESDE'); if (tmp) ss.deleteSheet(tmp); _BLQ = {}; _COLA = null; }
+  const res = { simular: simular, listo: true, vehiculos: bloques.length, tocados: tocados, conSaltos: saltos, desordenados: ordenados, filasMovidas: filasMov, saltadosPorPendiente: saltados, ejemplos: ej };
+  console.log(JSON.stringify(res, null, 1)); return res;
+}
+
+/* ---------- Promoción en el 6.º cambio de camiones y camionetas (9-dic-2026) ----------
+   Antes de la versión 31 algunos camiones (p. ej. «JMC CHR») no se reconocían y la hoja les ponía la promoción en el 6.º cambio.
+   simularPromoCamiones() lista los casos (fila con TOTAL CAMBIOS = 6 y «PROMOCIÓN APLICADA» en un vehículo que es camión o
+   camioneta y que nunca ha llegado a 7); corregirPromoCamiones() quita la marca roja y devuelve el valor completo (H × 2),
+   solo en los cambios desde el 1-dic-2026 (cuando la hoja empezó a poner la mitad sola). */
+function simularPromoCamiones() { return promoCamiones_(true); }
+function corregirPromoCamiones() { return promoCamiones_(false); }
+function promoCamiones_(simular) {
+  const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(HOJA_CONTROL), n = sh.getLastRow() - 1, D = sh.getRange(2, 1, n, COL_WEB).getDisplayValues();
+  const H = sh.getRange(2, 8, n, 1).getValues(), out = [];
+  let tit = '', Is = [];
+  const casos = [];
+  for (let i = 0; i < n; i++) {
+    const a = String(D[i][0]).trim(); if (a && !esCel_(a)) { tit = a; Is = []; }
+    const iv = String(D[i][8]).trim(); if (RX_TOTAL.test(iv)) Is.push(+iv);
+    if (iv === '6' && RX_PROMO_E_.test(String(D[i][4])) && RX_CAMIONETA.test(tit) && !RX_MOTO_T.test(tit)) casos.push({ i: i, tit: tit, f: D[i][6], h: H[i][0], e: String(D[i][4]) });
+  }
+  // solo los que no tienen un 7 en su historial (si el vehículo ya va por 7, el dueño lo lleva a 7 y esto no aplica)
+  for (const c of casos) {
+    let j = c.i, siete = false; for (let k = c.i; k >= 0; k--) { const a = String(D[k][0]).trim(); if (String(D[k][8]).trim() === '7') siete = true; if (a && !esCel_(a)) break; }
+    for (let k = c.i + 1; k < n; k++) { const a = String(D[k][0]).trim(); if (a && !esCel_(a)) break; if (String(D[k][8]).trim() === '7') siete = true; }
+    if (siete) continue;
+    const f = fechaNum_(c.f), reciente = f >= 20261201;
+    out.push((c.i + 2) + ' ' + c.tit + ' · ' + c.f + ' · valor ' + c.h + (reciente ? '' : ' (anterior al 1-dic: no se toca)'));
+    if (simular || !reciente) continue;
+    const e = c.e.replace(/\s*·?\s*PROMOCI[ÓO]N APLICADA/i, '').trim();
+    sh.getRange(c.i + 2, 5).setValue(e).setBackground(null).setFontColor(null).setFontWeight(null);
+    if (typeof c.h === 'number' && c.h > 0) sh.getRange(c.i + 2, 8).setValue(c.h * 2);
+    const l = sh.getRange(c.i + 2, COL_WEB), lv = String(l.getDisplayValue()); if (/PROMO 50/i.test(lv)) l.setValue(lv.replace(/\s*·\s*PROMO 50 %/i, ''));
+  }
+  console.log(JSON.stringify(out, null, 1)); return out;
+}
+const RX_PROMO_E_ = /PROMOCI[ÓO]N APLICADA/i;
 
 /* ---------- Placas con guion (5-dic-2026) ----------
    La página manda la placa sin guion (ABC123) y desde la versión 30 el registro la escribe con guion (ABC-123), como el resto del Excel.

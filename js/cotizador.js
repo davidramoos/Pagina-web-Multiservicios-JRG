@@ -72,7 +72,7 @@ function vehRx(k,m){m=m.replace(/\s*\([^)]*\)/g,'');const w=NU(m).split(/\s+/).f
  if(w.length>1&&/^I\d+$/.test(w[w.length-1]))R.push(RX(w[w.length-1]));
  if(/D-?MAX/.test(NU(m)))R.push('D[\\s\\-]*MAX','DIMAX','DMAX');
  const last=w[w.length-1];if(w.length>1&&/^\d{1,2}$/.test(last))R.push(RX(w[0])+'[\\s\\-]*(?:\\d[\\s\\-,Y/]*)*'+last+'(?![0-9])');
- return new RegExp('(^|[^A-Z])(?:'+R.join('|')+')($|[^A-Z0-9])')}
+ return new RegExp('(^|[^A-Z0-9])(?:'+R.join('|')+')($|[^A-Z0-9])')}   // 9-dic-2026: antes de un dígito no cuenta (X1 de BMW no es la rosca M20X1.5)
 /* Combustible: los diésel (camionetas y camiones) llevan DOS filtros: el del motor y el de la trampa de agua */
 const isTrap=p=>/TRAMPA|SEPARADOR|VASO|BOWL/i.test(p.n);
 const sq=s=>NU(s).replace(/[^A-Z0-9]/g,'');
@@ -91,9 +91,15 @@ let FSEL={},vkey='';
 const FBP=(id,mt)=>id==='fi'?(mt?FILTRO.moto:FILTRO.carro):id==='fa'?(mt?FILTRO.aireMoto:FILTRO.aireCarro):id==='fc'?(diesel()?FILTRO.fcDiesel:FILTRO.fcGas):id==='ft'?FILTRO.fcTrampa:0;
 const ptok=p=>p._t||(p._t=NU(p.n).split(/[^A-Z0-9]+/).filter(Boolean));
 const tokHit=(p,toks)=>toks.length&&ptok(p).some(t=>toks.some(x=>t===x||(t.length>x.length&&t.endsWith(x)&&/^[A-Z]{1,4}$/.test(t.slice(0,t.length-x.length)))||(x.length>t.length&&x.endsWith(t)&&/^[A-Z]{1,4}$/.test(x.slice(0,x.length-t.length)))));
-const recToks=(id,k,m)=>{const r=REFV[k+'|'+m];return r&&(id==='fi'||id==='fa'||id==='fc'||id==='ft')?(r[id==='ft'?'fc':id]||[]):[]};
+/* 9-dic-2026 (orden del dueño: «que no salgan tantos y que salgan los que son»): de las referencias del taller (REFV, ordenadas por uso)
+   se quitan las roscas (RM20X1…) y los códigos que le sirven a muchos filtros distintos (p. ej. el prefijo 28113 de Hyundai);
+   quedan como máximo las 3 más usadas */
+const _tokN={};
+const recToks=(id,k,m,def)=>{const r=REFV[k+'|'+m];if(!(r&&(id==='fi'||id==='fa'||id==='fc'||id==='ft')))return[];
+ return(r[id==='ft'?'fc':id]||[]).filter(t=>{if(/^R?M?\d{1,2}X\d/.test(t))return false;if(!def)return true;const n=(_tokN[id+'|'+t]??=P.filter(p=>def[3](p)&&tokHit(p,[t])).length);return n>=1&&n<=4}).slice(0,3)};
+const MAXF=6;   // máximo de opciones por filtro
 // Busca en el inventario los filtros que le sirven al vehículo (por referencia exacta del taller o por nombre del modelo)
-function compat(def,k,m){const rx=vehRx(k,m),brx=new RegExp('(^|[^A-Z])(?:'+NU(k).split(/\s+/).filter(Boolean).map(rx2).join('[\\s\\-]*')+')($|[^A-Z0-9])'),id=def[0],cur=diesel()?curFor(k,m):null,tk=cur&&cur[id],rt=recToks(id,k,m);
+function compat(def,k,m){const rx=vehRx(k,m),brx=new RegExp('(^|[^A-Z])(?:'+NU(k).split(/\s+/).filter(Boolean).map(rx2).join('[\\s\\-]*')+')($|[^A-Z0-9])'),id=def[0],cur=diesel()?curFor(k,m):null,tk=cur&&cur[id],rt=recToks(id,k,m,def);
  const hit=p=>tk&&tk.some(t=>sq(p.n).includes(t)),trapHit=p=>cur&&cur.ft&&cur.ft.some(t=>sq(p.n).includes(t)),gas=p=>p.s==='Gasolina'||/GASOLINA/i.test(p.n);
  /* los códigos del taller de 1 a 4 dígitos (p. ej. «2006») también son años: solo valen si el nombre menciona el modelo o la marca */
  const rtL=rt.filter(t=>!/^\d{1,4}$/.test(t)),rtS=rt.filter(t=>/^\d{1,4}$/.test(t)),mm=p=>rx.test(NU(p.n)),bm=p=>brx.test(NU(p.n));
@@ -105,7 +111,10 @@ function compat(def,k,m){const rx=vehRx(k,m),brx=new RegExp('(^|[^A-Z])(?:'+NU(k
  /* 3-dic-2026: entre las ★ va primero la referencia que el taller MÁS ha usado en este modelo (REFV viene de CONTROL 2026, ordenado por uso) */
  const rk=p=>{for(let i=0;i<rt.length;i++){const t=rt[i];if(/^\d{1,4}$/.test(t)?(tokHit(p,[t])&&(mm(p)||bm(p))):tokHit(p,[t]))return i}return 99};
  l.forEach(p=>{p._rec=!!(hit(p)||rec(p));p._mm=mm(p)?1:0;p._rk=p._rec?rk(p):99});
- return l.sort((a,b)=>(b._rec-a._rec)||(a._rk-b._rk)||b.st-a.st||(b._mm-a._mm)||a.p-b.p)}
+ l.sort((a,b)=>(b._rec-a._rec)||(a._rk-b._rk)||b.st-a.st||(b._mm-a._mm)||a.p-b.p);
+ /* si el taller ya usó referencias en este modelo, solo salen esas (★); si no, las que nombran el modelo. Máximo MAXF */
+ if(l.some(p=>p._rec))l=l.filter(p=>p._rec);
+ return l.slice(0,MAXF)}
 // Muestra los filtros sugeridos; si no hay uno exacto usa el precio de referencia (la mediana de FILTRO en vehiculos.js)
 function drawFilters(){const k=vehKey(),m=modKey(k),box=$('#fbox');
  if(!k||!m){box.innerHTML='<p class="hint">Elige primero la marca y el modelo de tu vehículo para ver solo los filtros que le sirven.</p>';return}

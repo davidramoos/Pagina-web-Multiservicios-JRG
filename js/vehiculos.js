@@ -77,7 +77,42 @@ const VEH_EXTRA=parse([
 'Sinotruk:Howo 336 32c,Howo 371 32c',
 'Camiones:Volqueta (motor DT 466) 28c,Volqueta (Cummins ISC 8.3) 26c,Volqueta (Cummins ISL 9) 28c,Volqueta doble troque 30c,Tractocamión (motor Cummins) 40c,Furgón liviano 9c,Bus (motor DT) 28c,Microbús 9c'
 ].join('|'));
+/* 9-dic-2026 (orden del dueño): más modelos que llegan al taller (Mazda B1600, B2000… y las demás marcas). Cuartos aproximados */
+const VEH_MAS=parse([
+'Mazda:B1600 4k,B1800 4k,B2000 4.5k,B2500 (diésel) 6.5k,B2600 5k,B2900 (diésel) 6.5k,BT-50 (gasolina) 5k,BT-50 (diésel 3.2) 9k,323 NX 3.5,323 HB 3.5,Matsuri 3.5,Protegé 4,626 Milenio 4.5,Premacy 4.5,Mazda 5 4.5,Mazda 2 Sedán 3.5,CX-7 5k,MPV 5k,Tribute 5k,T3500 7c,T4500 8c',
+'Chevrolet:Vitara 4k,Grand Vitara SZ 5k,Astra 4.5,Vectra 4.5,Montana 3.5k,Orlando 4.5k,Trooper (gasolina) 5k,Trooper (diésel) 6.5k,Cheyenne 6k,Tahoe 7k,Suburban 7k,Camaro 6,Super Carry 3k,N300 Max 4k,Onix Sedán 4,Aveo Activo 4,Tracker Turbo 4k,D-Max 3.0 (diésel) 7k,Luv D-Max 3.5 V6 5k',
+'Renault:R5 3,R6 3,Clio Campus 3.5,Logan Evolution 3.5,Sandero RS 4,Symbol II 3.5,Arkana 4.5k,Alaskan 7k,Trafic 6k,Express 3.5k,Megane III 4.5',
+'Kia:Morning 3.5,Rio Stylus 3.5,Rio Xcite 4,Cerato Pro 4.5,Optima 4.5,Stonic 3.5k,Sonet 3.5k,Niro 4k,Mohave 6k,K2500 7c,Picanto (diésel) 3.5',
+'Hyundai:HB20 3.5,i25 3.5,Matrix 4,Sonata 4.5,Tiburon 4,Trajet 4.5,Venue 3.5k,Kona 4k,Santa Fe (diésel) 6k,Tucson (diésel) 6k,Starex 6.5k,Grand Starex 6.5k,Terracan 6k',
+'Toyota:Corolla Araya 4,Yaris Sport 3.5,Sienna 5,Avanza 3.5k,Rush 4k,Yaris Cross 4k,C-HR 4k,4Runner 5.5k,FJ Cruiser 5.5k,Land Cruiser Prado (gasolina) 6k,Land Cruiser 200 8k,Land Cruiser 70 9k,Tacoma 5k,Tundra 7k,Hiace 6.5k,Dyna 8c,Coaster 8c',
+'Nissan:AD Wagon 3.5,Bluebird 4,Sentra B15 4,Note 3.5,Livina 4,Rogue 5k,X-Trail (diésel) 6k,Terrano 6k,Patrol 7k,Navara 7k,D21 6.5k,D22 6.5k,Pick-up 720 5k,Urvan 7k',
+'Ford:Festiva 3,Fiesta Move 3.5,Courier 4k,Territory 4.5k,Expedition 7k,Maverick 5k,F-250 7k,Transit 7k',
+'Suzuki:Baleno 3.5,Dzire 3.5,Ignis 3.5,Ciaz 3.5,XL7 4k,APV 4k,Carry 3k,Super Carry 3k,Grand Vitara V6 5k',
+'Volkswagen:Up 3,Voyage 3.5,Crossfox 3.5,Bora 4.5,Nivus 3.5k,Touareg 6.5k,Caddy 4k,Crafter 7k',
+'Mitsubishi:Galant 4.5,Space Wagon 4.5,Xpander 4k,Nativa 6k,Pajero 6k,Pajero Sport 7k,L300 5k',
+'Honda:WR-V 3.5k,BR-V 3.5k,Odyssey 4.5',
+'Fiat:Cronos 3.5,Fiorino 3.5k,Ducato 7k',
+'Peugeot:106 3,205 3,406 4,407 4,508 4,5008 4k,Partner 4k,Expert 6k,Boxer 7k,Landtrek 7k',
+'Citroën:C-Elysée 3.5,C4 Cactus 3.5k,Xsara 4,C5 4.5,Jumper 7k',
+'Daewoo:Damas 3k,Labo 3k',
+'Daihatsu:Sirion 3,Hijet 3k,Delta 6c',
+'Chery:Tiggo 3 4k,Tiggo 4 Pro 4k,Tiggo 8 4.5k',
+'BYD:S6 4k',
+'JAC:J4 3.5,S4 4k,JS4 4k',
+'Foton:Midi 4k,Gratour 3.5k,View 6k',
+'DFSK:Glory 500 4k,K01 3k,C31 3.5k,Mini Truck 3k',
+'Great Wall:Florid 3.5,Voleex C30 3.5,Hover 5k,Haval H6 4.5k,Wingle 5 (diésel) 6.5k,Wingle 7 (diésel) 6.5k',
+'Changan:Alsvin 3.5,CS15 3.5k,CS35 4k,Star Truck 3.5k',
+'SsangYong:Tivoli 4k,Korando 6k,Actyon 6k,Musso 6.5k,Rexton 7k',
+'Jeep:Willys 4k,CJ 5k,Liberty 5.5k',
+'Dodge:Attitude 3.5,Neon 4,Ram 1500 6k',
+'Lada:Samara 3.5,Niva 3.5k',
+'Skoda:Fabia 3.5,Octavia 4.5',
+'Seat:Ibiza 3.5,León 4.5',
+'JMC:CHR 12c,Vigus (diésel) 7k'
+].join('|'));
 for(const b in VEH_EXTRA)VEH[b]=Object.assign(VEH[b]||{},VEH_EXTRA[b]);
+for(const b in VEH_MAS)VEH[b]=Object.assign(VEH[b]||{},VEH_MAS[b]);
 // Las motos se reconocen porque la marca termina en "(moto)"
 const isMoto=m=>/\(moto\)/.test(m||'');
 

@@ -1537,7 +1537,7 @@ function organizar_(simular) {
     if (!simular && Date.now() - t0 > 300000) { P.setProperty('ORGANIZAR_DESDE', String(fila0)); console.log('Falta: vuelve a ejecutar organizarControl() (sigue en la fila ' + fila0 + ')'); return { sigue: fila0, tocados: tocados }; }
     const filas = []; for (let i = bl.i0; i <= bl.i1; i++) filas.push(i);
     if (filas.some(i => /PENDIENTE/i.test(String(D[i][COL_WEB - 1])))) { saltados++; continue; }
-    if (filas.filter(i => esCel_(String(D[i][0]).trim())).length > 1) { saltados++; continue; }   // dos filas «CEL …»: parecen dos vehículos juntos, no se toca
+    if (!extraerPlaca_(String(D[bl.i0][0]).trim()) || filas.filter(i => esCel_(String(D[i][0]).trim())).length > 1) { saltados++; continue; }   // sin placa (notas) o dos filas «CEL …» (parecen dos vehículos): no se toca   // dos filas «CEL …»: parecen dos vehículos juntos, no se toca
     const dat = filas.filter(tiene); if (dat.length < 2) continue;
     // Grupos: un salto de 3 o más filas, o un cambio que vuelve a empezar (aceite escrito y TOTAL = 1) después de un salto, separa
     // etapas que el dueño dejó aparte a propósito; esos saltos se respetan. Dentro de cada grupo se junta y se ordena por fecha.

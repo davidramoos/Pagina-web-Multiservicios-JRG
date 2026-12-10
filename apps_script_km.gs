@@ -1517,6 +1517,7 @@ function ordenCambios_(simular) {
    seguidos, empezando en la fila donde estaba el primer cambio del vehículo. Las filas sin fecha que tienen algo (p. ej. un
    filtro escrito en dos renglones) no se ordenan: suben con su posición. Si un vehículo tiene filas sin fecha, solo se juntan
    los saltos (no se ordena por fecha). No toca vehículos con algo PENDIENTE de la página.
+   No se juntan saltos de 3 o más filas ni los que separan una etapa nueva (aceite escrito y TOTAL = 1), y no se toca un vehículo con dos filas «CEL …».
    simularOrganizar() solo cuenta; organizarControl() hace primero una copia («RESPALDO ORGANIZAR …») y sigue donde iba
    si se acaba el tiempo de Google (volver a ejecutarla hasta que diga «listo»). */
 function simularOrganizar() { return organizar_(true); }
@@ -1536,19 +1537,32 @@ function organizar_(simular) {
     if (!simular && Date.now() - t0 > 300000) { P.setProperty('ORGANIZAR_DESDE', String(fila0)); console.log('Falta: vuelve a ejecutar organizarControl() (sigue en la fila ' + fila0 + ')'); return { sigue: fila0, tocados: tocados }; }
     const filas = []; for (let i = bl.i0; i <= bl.i1; i++) filas.push(i);
     if (filas.some(i => /PENDIENTE/i.test(String(D[i][COL_WEB - 1])))) { saltados++; continue; }
+    if (filas.filter(i => esCel_(String(D[i][0]).trim())).length > 1) { saltados++; continue; }   // dos filas «CEL …»: parecen dos vehículos juntos, no se toca
     const dat = filas.filter(tiene); if (dat.length < 2) continue;
-    // 1) orden por fecha (solo si todas las filas con datos tienen una fecha que se entiende)
-    let seq = dat.slice(); const nums = dat.map(i => fechaNum_(D[i][6]));
-    if (nums.every(x => x)) seq = dat.map((i, k) => ({ i: i, f: nums[k], k: k })).sort((x, y) => x.f - y.f || x.k - y.k).map(o => o.i);
-    const ord = seq.some((i, k) => i !== dat[k]), hueco = dat[dat.length - 1] - dat[0] + 1 !== dat.length;
+    // Grupos: un salto de 3 o más filas, o un cambio que vuelve a empezar (aceite escrito y TOTAL = 1) después de un salto, separa
+    // etapas que el dueño dejó aparte a propósito; esos saltos se respetan. Dentro de cada grupo se junta y se ordena por fecha.
+    const grupos = [[dat[0]]];
+    for (let k = 1; k < dat.length; k++) {
+      const gap = dat[k] - dat[k - 1] - 1, nueva = String(D[dat[k]][1]).trim() !== '' && String(D[dat[k]][8]).trim() === '1';
+      if (gap >= 3 || (gap > 0 && nueva)) grupos.push([dat[k]]); else grupos[grupos.length - 1].push(dat[k]);
+    }
+    const seq = [], dst = [];
+    let ord = false, hueco = false;
+    for (const g of grupos) {
+      let gs = g.slice(); const nums = g.map(i => fechaNum_(D[i][6]));
+      if (nums.every(x => x)) gs = g.map((i, k) => ({ i: i, f: nums[k], k: k })).sort((x, y) => x.f - y.f || x.k - y.k).map(o => o.i);
+      if (gs.some((i, k) => i !== g[k])) ord = true;
+      if (g[g.length - 1] - g[0] + 1 !== g.length) hueco = true;
+      gs.forEach((src, k) => { seq.push(src); dst.push(g[0] + k); });
+    }
     if (!ord && !hueco) continue;
     tocados++; if (ord) ordenados++; if (hueco) saltos++;
-    const dst = seq.map((src, k) => dat[0] + k);              // los cambios quedan seguidos desde la fila del primero
     // aceite: B vacío = «el mismo de arriba». Si al mover una fila cambiara lo que hereda, se le escribe el suyo
     const efect = {}; let ac = ''; for (const i of filas) { const b = String(D[i][1]).trim(); if (b) ac = b; efect[i] = ac; }
-    const escribirB = {}; ac = '';
-    for (let i = bl.i0; i < dat[0]; i++) { const b = String(D[i][1]).trim(); if (b) ac = b; }
-    seq.forEach((src, k) => { const b = String(D[src][1]).trim(); if (!b && efect[src] && efect[src] !== ac) escribirB[dst[k]] = efect[src]; ac = b || escribirB[dst[k]] || ac; });
+    const escribirB = {}, nuevoB = {}; filas.forEach(i => { nuevoB[i] = String(D[i][1]).trim(); });
+    dat.forEach(i => { nuevoB[i] = ''; }); seq.forEach((src, k) => { nuevoB[dst[k]] = String(D[src][1]).trim(); });
+    const efSrc = {}; seq.forEach((src, k) => { efSrc[dst[k]] = efect[src]; });
+    ac = ''; for (const i of filas) { let b = nuevoB[i]; if (!b && efSrc[i] && efSrc[i] !== ac) { b = efSrc[i]; escribirB[i] = b; } if (b) ac = b; }
     seq.forEach((src, k) => { if (src !== dst[k]) filasMov++; });
     if (ej.length < 12) ej.push(fila0 + ' ' + String(D[bl.i0][0]).trim() + (ord ? ' [orden]' : '') + (hueco ? ' [saltos]' : ''));
     if (simular) continue;
@@ -1556,8 +1570,8 @@ function organizar_(simular) {
     const nfil = bl.i1 - bl.i0 + 1;
     tmp.clear(); sh.getRange(fila0, 2, nfil, COL_WEB - 1).copyTo(tmp.getRange(1, 1));   // B..L del vehículo, con formato
     seq.forEach((src, k) => { if (src !== dst[k]) tmp.getRange(src - bl.i0 + 1, 1, 1, COL_WEB - 1).copyTo(sh.getRange(dst[k] + 2, 2, 1, COL_WEB - 1)); });
-    const finDst = dat[0] + seq.length;                        // filas que quedan vacías debajo de los cambios
-    for (const i of dat) if (i >= finDst) { const r = sh.getRange(i + 2, 2, 1, COL_WEB - 1); r.clearContent(); r.setBackground(null); r.setFontColor(null); r.setFontWeight(null); r.clearNote(); }
+    const ocup = new Set(dst);                                 // filas que quedan vacías después de juntar
+    for (const i of dat) if (!ocup.has(i)) { const r = sh.getRange(i + 2, 2, 1, COL_WEB - 1); r.clearContent(); r.setBackground(null); r.setFontColor(null); r.setFontWeight(null); r.clearNote(); }
     Object.keys(escribirB).forEach(i => sh.getRange(+i + 2, 2).setValue(escribirB[i]));
   }
   if (!simular) { P.deleteProperty('ORGANIZAR_DESDE'); if (tmp) ss.deleteSheet(tmp); _BLQ = {}; _COLA = null; }

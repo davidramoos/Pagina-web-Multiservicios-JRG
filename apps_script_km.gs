@@ -333,7 +333,7 @@ function registrar_(d) {
     if (r.estado !== 'ok') return { ok: false, error: 'error' };
     CacheService.getScriptCache().remove('p_' + placa);
     marcarAviso_('registro', placa, r.fila);                // el panel del Excel lo ve en segundos y te lleva a la fila
-    avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + (kmF ? 'POR FECHA (odómetro dañado)' : miles_(kmN)) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.' + enlaceFila_(placa), botonesCorreo_(placa));
+    avisarDueno_('Nuevo registro en la página: ' + placa, 'Placa: ' + placa + '\nVehículo: ' + [d.tipo, d.marca, d.modelo].map(x => safe_(x, 40)).filter(Boolean).join(' ') + '\nCliente: ' + (safe_(d.nombre, 80) || '(sin nombre)') + '\nCelular: ' + cel + (quiere ? '\nCorreo: ' + mail : '') + '\nKilometraje: ' + (kmF ? 'POR FECHA' : miles_(kmN)) + (mano ? '\nSOLO MANO DE OBRA (no cuenta como cambio)' : '\nAceite: ' + safe_(d.aceite, 60) + '\nFiltros: ' + [d.fa, d.fi, d.fc].map(x => safe_(x, 40)).filter(Boolean).join(' / ')) + (valor ? '\nValor: $ ' + miles_(r.valor) : '') + (r.promo ? '\n¡PROMOCIÓN! Este cambio paga el 50 %.' : '') + '\n\nEstá en CONTROL 2026 (fila amarilla, columna L = PENDIENTE WEB). Borra esa marca para confirmarlo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, nuevo: r.nuevo, promo: r.promo };
   } finally { lock.releaseLock(); }
 }
@@ -896,7 +896,7 @@ function detallePend_(sh, p) {
   for (let i = V.length - 1; i >= 0; i--) { const a = String(V[i][0]).trim(); if (a && !esCel_(a)) { tit = i; break; } }
   for (let i = Math.max(0, tit); i < V.length; i++) { const a = String(V[i][0]).trim(); if (esCel_(a)) { cel = a.replace(/^\D+/, ''); break; } }
   const t = (k, v) => { v = String(v || '').trim(); if (v) d.push(k + ': ' + v); };
-  if (p.tipo === 'km') { t('Kilometraje informado', /FECHA/i.test(p.km) ? 'Control por fecha (odómetro dañado)' : p.km + ' km'); t('Enviado el', p.fecha); }
+  if (p.tipo === 'km') { t('Kilometraje informado', /FECHA/i.test(p.km) ? 'Control por fecha' : p.km + ' km'); t('Enviado el', p.fecha); }
   else { t('Aceite', r[1]); t('Cantidad', r[5]); t('Filtro de aire', r[2]); t('Filtro de aceite', r[3]); t('Filtro de combustible', r[4]); t('Fecha', r[6]); t('Valor', r[7]); t('Kilometraje', r[9]); t('Próximo cambio', r[10]); }
   t('Celular', cel); if (/DIFERENTE/i.test(p.marca)) d.push('⚠ El celular no coincide con el que ya estaba en la hoja');
   return d;
@@ -1185,7 +1185,7 @@ function registrarKm_(d) {
     rg.setBackground('#fff2cc'); bl.sh.getRange(fila, COL_WEB).setValue(marca);
     _COLA = null; _BLQ = {}; cache.remove('p_' + placa);
     marcarAviso_('km', placa, fila);                        // el panel del Excel lo ve en segundos y te lleva a la fila
-    avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + (kmF ? '\nControl POR FECHA (odómetro dañado): vino hoy ' + hoy : '\nKilometraje informado: ' + miles_(km) + ' km') + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa), botonesCorreo_(placa));
+    avisarDueno_('Nuevo kilometraje en la página: ' + placa, 'Placa: ' + placa + (kmF ? '\nControl POR FECHA: vino hoy ' + hoy : '\nKilometraje informado: ' + miles_(km) + ' km') + (celRes === 'puesto' ? '\nCelular que faltaba (ya quedó en la fila CEL): ' + cel : '') + '\n\nEn CONTROL 2026, columna L del bloque de esa placa dice «' + marca + '». Escribe SÍ en esa celda y el kilometraje se agrega solo.' + enlaceFila_(placa), botonesCorreo_(placa));
     return { ok: true, celular: celRes };
   } finally { lock.releaseLock(); }
 }
